@@ -25,6 +25,14 @@ const routes = [
                 meta: {
                     requiresAuth: true
                 }
+            },
+            {
+                path: '/upload',
+                name: 'LoadTrack',
+                component: () => import('@/pages/Upload.vue'),
+                meta: {
+                    requiresAuth: true
+                }
             }
         ]
     },

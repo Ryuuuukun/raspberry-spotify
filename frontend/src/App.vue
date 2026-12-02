@@ -35,9 +35,14 @@ onUnmounted(async () => {
 </script>
 
 <template>
+<!-- <div class="light"> -->
+
     <TooltipProvider>
         <RouterView>
 
         </RouterView>
     </TooltipProvider>
+
+
+<!-- </div> -->
 </template>

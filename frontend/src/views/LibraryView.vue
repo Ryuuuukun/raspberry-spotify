@@ -91,7 +91,7 @@ const libraryCard = computed(() => {
 
 // mounted/unmounted
 onMounted(async () => {
-    await libraryStore.loadPage();
+    await libraryStore.changeSort(viewModel.value.sort.value, viewModel.value.order);
     await librarySynchronize.init();
 });
 

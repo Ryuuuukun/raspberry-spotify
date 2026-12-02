@@ -18,7 +18,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const emit = defineEmits<{
-  scroll: [event: Event]
+  scroll: [event: Event, scrollTop: number]
   update: []
 }>()
 
@@ -79,7 +79,7 @@ function handleScroll(event: Event) {
   if (!el) return
 
   updateMetrics()
-  emit('scroll', event)
+  emit('scroll', event, scrollTop.value)
 
   const distanceToEnd =
     el.scrollHeight - el.clientHeight - el.scrollTop
@@ -213,6 +213,7 @@ onBeforeUnmount(() => {
       v-if="isScrollable"
       class="scroll-area__track"
       aria-hidden="true"
+      style="z-index: 20;"
     >
       <div
         ref="thumb"

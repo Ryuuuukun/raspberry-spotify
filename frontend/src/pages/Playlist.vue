@@ -35,6 +35,7 @@ import { ScrollAreaScrollbar } from 'reka-ui';
 
 import { usePlaylists } from '@/api/services/playlists.js';
 import { useRoute } from 'vue-router';
+import { PageView } from '@/components/ui/page-view';
 
 const route = useRoute();
 const playlists = usePlaylists();
@@ -61,8 +62,13 @@ async function reload(id) {
 </script>
 
 <template>
-    <ScrollArea class="@container w-full h-full">
-        <!-- banner -->
+    <PageView :show-arrows="false">
+        <div v-for="n in 50" class="size-20">
+
+        </div>
+    </PageView>
+    <!-- <ScrollArea class="@container w-full h-full">
+
         <div class="w-full flex items-end space-x-5 p-10">
             <div class="z-10">
                 <Skeleton class="w-[20cqw] min-w-30 max-w-56 aspect-square"/>
@@ -81,23 +87,10 @@ async function reload(id) {
                     <Button variant="link" class="p-0">
                         <p class="font-bold">{{ playlist.owner?.displayName || playlist.owner?.username }}</p>
                     </Button>
-                    <!-- <p class="text-muted-foreground font-normal">&bull;</p> -->
-                    <!-- <p class="text-muted-foreground font-normal">
-                        {{ playlist?.tracks.length }} треков,
-                        {{
-                            ((tracks, time = tracks.reduce((s, e) => s + e.duration, 0)) => {
-                                let hours = Math.floor(time / 3600);
-                                let minutes = Math.floor((time % 3600) / 60);
-                                let seconds = Math.floor(time % 60);
-
-                                return (hours > 0 ? `${hours} ч. ` : '') + (minutes > 0 ? `${minutes} мин. ` : '') + `${seconds} сек.`
-                            })(playlist.tracks)
-                        }}
-                    </p> -->
                 </div>
             </div>
         </div>
-        <!-- actions -->
+
         <div class="flex flex-col px-10 py-5 pt-0 space-y-5">
             <div class="flex items-center space-x-2">
                 <Button variant="default" class="size-14 rounded-full">
@@ -123,13 +116,13 @@ async function reload(id) {
                 </UpdatePlaylistDialog>
             </div>
         </div>
-        <!-- content -->
+
         <div class="px-10">
             <div v-for="n in 20" class="w-full h-10"></div>
         </div>
-        <!-- footer -->
+
         <div class="w-full h-20">
 
         </div>
-    </ScrollArea>
+    </ScrollArea> -->
 </template>

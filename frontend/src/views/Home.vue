@@ -32,6 +32,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/component
 import { usePlaylists } from '@/api/services/playlists.js';
 
 import LibraryView from './LibraryView.vue';
+import PlayerView from './PlayerView.vue';
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -57,7 +58,7 @@ async function handleCreatePlaylist() {
 <template>
     <div class="flex flex-col w-full h-screen p-2 bg-black">
         <!-- header -->
-        <div class="grid grid-cols-3 min-h-15 mb-2">
+        <!-- <div class="grid grid-cols-3 min-h-15 mb-2">
             <div class="flex items-center">
                 <div class="w-20 pl-4 pr-4">
                     <DropdownMenu>
@@ -97,7 +98,7 @@ async function handleCreatePlaylist() {
                     </Button>
                 </div>
             </div>
-        </div>
+        </div> -->
         <!-- content -->
         <ResizablePanelGroup direction="horizontal" class="gap-1">
             <ResizablePanel
@@ -129,42 +130,6 @@ async function handleCreatePlaylist() {
 
             </ResizablePanel> -->
         </ResizablePanelGroup>
-        <!-- player -->
-        <div class="w-full min-h-20 h-20 grid grid-cols-3">
-            <!-- composition -->
-            <div class="flex items-center gap-2 p-3">
-                <Skeleton class="aspect-square h-full"/>
-                <div class="flex flex-col justify-center gap-2">
-                    <Skeleton class="w-25 h-3"/>
-                    <Skeleton class="w-20 h-3"/>
-                </div>
-                <Button variant="ghost" size="icon">
-                    <PlusIcon/>
-                </Button>
-            </div>
-            <!-- controller -->
-            <div class="flex flex-col justify-center gap-3">
-                <div class="flex justify-center gap-3">
-                    <Button variant="ghost" size="icon">
-                        <ShuffleIcon/>
-                    </Button>
-                    <Button variant="ghost" size="icon">
-                        <SkipBackIcon/>
-                    </Button>
-                    <Button size="icon" class="rounded-full">
-                        <PlayIcon fill/>
-                    </Button>
-                    <Button variant="ghost" size="icon">
-                        <SkipForwardIcon/>
-                    </Button>
-                    <Button variant="ghost" size="icon">
-                        <RepeatIcon/>
-                    </Button>
-                </div>
-                <div>
-                    <Slider/>
-                </div>
-            </div>
-        </div>
+        <PlayerView/>
     </div>
 </template>

@@ -11,7 +11,7 @@
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
-    "@lucide/vue": "^1.63.0",
+    "@lucide/vue": "^1.86.0",
     "@stomp/stompjs": "^7.5.0",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/vue-table": "^9.3.1",
@@ -20,8 +20,9 @@
     "axios": "^1.20.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "cn": "^0.5.0",
+    "cn": "^0.5.2",
     "custom-vue-scrollbar": "^0.0.8",
+    "howler": "^2.2.4",
     "keycloak-js": "^26.2.4",
     "pinia": "^4.0.3",
     "reka-ui": "^2.11.0",
@@ -36,6 +37,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@types/howler": "^2.2.13",
     "@types/node": "^24.13.6",
     "@vitejs/plugin-vue": "^6.0.8",
     "@vue/tsconfig": "^0.9.1",
