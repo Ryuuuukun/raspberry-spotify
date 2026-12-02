@@ -29,8 +29,11 @@ public class StorageConfig {
                         .pathStyleAccessEnabled(props.isPathStyleAccessEnabled())
                         .build());
 
-        if (props.getPublicEndpoint() != null && !props.getPublicEndpoint().isBlank()) {
-            builder.endpointOverride(URI.create(props.getPublicEndpoint()));
+        String publicEndpoint = props.getPublicEndpoint();
+        if (publicEndpoint != null && !publicEndpoint.isBlank()) {
+            builder.endpointOverride(URI.create(publicEndpoint));
+        } else if (props.getEndpoint() != null && !props.getEndpoint().isBlank()) {
+            builder.endpointOverride(URI.create(props.getEndpoint()));
         }
         return builder.build();
     }

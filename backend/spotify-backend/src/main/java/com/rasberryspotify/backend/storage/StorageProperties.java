@@ -7,8 +7,12 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "spring.cloud.aws.s3")
 public class StorageProperties {
     private String bucket;
+    private String endpoint;
     private String publicEndpoint;
     private boolean pathStyleAccessEnabled = true;
+
+    public String getEndpoint() { return endpoint; }
+    public void setEndpoint(String endpoint) { this.endpoint = endpoint; }
 
     public String getBucket() { return bucket; }
     public void setBucket(String bucket) { this.bucket = bucket; }
