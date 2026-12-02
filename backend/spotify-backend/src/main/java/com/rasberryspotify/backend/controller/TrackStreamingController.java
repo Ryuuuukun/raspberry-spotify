@@ -1,10 +1,10 @@
 package com.rasberryspotify.backend.controller;
 
-import com.rasberryspotify.backend.security.CurrentUserProvider;
 import com.rasberryspotify.backend.storage.TrackStorageService;
 import com.rasberryspotify.core.entities.Track;
 import com.rasberryspotify.core.exception.AccessDeniedException;
 import com.rasberryspotify.core.exception.NotFoundException;
+import com.rasberryspotify.core.provider.CurrentUserProvider;
 import com.rasberryspotify.core.repositories.TrackRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

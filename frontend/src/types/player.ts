@@ -1,11 +1,19 @@
+export interface Author {
+    id: string;
+
+    displayName?: string;
+    username: string;
+
+    avatarUrl?: string;
+}
+
 export interface Track {
     id: string;
 
+    author: Author;
+
     title: string;
     description?: string;
-
-    src: string;
-    duration: number;
 }
 
 export type RepeatMode = 'none' | 'all' | 'one';

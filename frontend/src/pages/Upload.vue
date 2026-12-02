@@ -9,13 +9,13 @@ import {
     EmptyMedia,
     EmptyTitle
 } from "@/components/ui/empty/index.ts";
-
+import {Input} from "@/components/ui/input/index.ts";
 import {Button} from "@/components/ui/button/index.ts";
+import {Separator} from "@/components/ui/separator/index.ts";
 import {InputGroup, InputGroupTextarea} from "@/components/ui/input-group/index.ts";
 import {Field, FieldLabel, FieldLegend} from "@/components/ui/field/index.ts";
-import {Input} from "@/components/ui/input/index.ts";
 
-import {useUpload} from "@/composable/useUpload.js";
+import TrackCard from "@/components/block/track/TrackCard.vue";
 
 import {useRouter} from 'vue-router';
 import {onMounted, ref} from "vue";
@@ -24,7 +24,6 @@ import {toTypedSchema} from "@vee-validate/zod";
 import {Form, useForm} from "vee-validate";
 import {z} from 'zod';
 import backendClient from "@/api/axios.js";
-import TrackCard from "@/components/block/track/TrackCard.vue";
 
 const router = useRouter();
 
@@ -104,10 +103,25 @@ async function uploadFile() {
     isUploading.value = true;
 
     try {
-        const { data } = await backendClient.post('/api/stream/tracks', formData);
-        fileUrl.value = data;
+        const linkResponse = await backendClient.get('/api/stream/tracks/upload-link', {
+            params: {
+                fileName: file.value.name
+            }
+        });
+        const { uploadUrl, fileKey: uploadedFileKey } = linkResponse.data;
 
-        return data;
+        const urlResponse = await fetch(uploadUrl, {
+            method: 'PUT',
+            body: file.value
+        });
+
+        if (!urlResponse.ok) {
+            throw new Error('Не удалось загрузить файл в хранилище');
+        }
+
+        fileUrl.value = uploadedFileKey;
+
+        return uploadedFileKey;
     } finally {
         isUploading.value = false;
     }
@@ -147,7 +161,7 @@ const onSubmit = handleSubmit(async (values) => {
         await backendClient.post('/api/tracks', {
             title: values.title,
             description: values.description,
-            audioUrl: uploadedFileUrl,
+            fileKey: uploadedFileUrl,
             durationMs: uploadedDuration
         });
     } catch (error) {
@@ -179,7 +193,7 @@ onMounted(async () => {
                     <EmptyMedia variant="icon">
                         <EighthNote/>
                     </EmptyMedia>
-                    <EmptyTitle>Загрузка Композиции</EmptyTitle>
+                    <EmptyTitle>Загрузка композиции</EmptyTitle>
                     <EmptyDescription>
                         Поддерживаются файлы только формата .mp3 до 50мб
                     </EmptyDescription>
@@ -233,12 +247,16 @@ onMounted(async () => {
                 </Button>
             </Field>
         </Form>
-        <div class="mt-5">
-            <p class="text-lg font-bold">Ранее загруженные композиции</p>
+        <Separator class="my-5"/>
+        <div>
+            <p class="text-lg font-bold">Загруженные композиции</p>
             <div class="py-2">
 
             </div>
-            <TrackCard v-for="item in tracks" :track="item"/>
+            <TrackCard
+                v-for="item in tracks"
+                :track="item"
+            />
         </div>
     </PageView>
 </template>

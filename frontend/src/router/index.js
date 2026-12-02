@@ -33,6 +33,14 @@ const routes = [
                 meta: {
                     requiresAuth: true
                 }
+            },
+            {
+                path: '/play',
+                name: 'Play',
+                component: () => import('@/pages/Play.vue'),
+                meta: {
+                    requiresAuth: true
+                }
             }
         ]
     },

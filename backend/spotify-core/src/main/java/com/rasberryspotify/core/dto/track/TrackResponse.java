@@ -1,5 +1,6 @@
 package com.rasberryspotify.core.dto.track;
 
+import com.rasberryspotify.core.dto.user.UserResponse;
 import lombok.*;
 
 import java.time.LocalDate;
@@ -8,9 +9,9 @@ import java.util.UUID;
 
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class TrackResponse {
     private UUID id;
     private String title;
@@ -20,6 +21,8 @@ public class TrackResponse {
     private LocalDate releaseDate;
     private Boolean isPublic;
     private String lyrics;
+
+    private UserResponse author;
 
     private UUID uploadedById;
     private String uploadedByUsername;

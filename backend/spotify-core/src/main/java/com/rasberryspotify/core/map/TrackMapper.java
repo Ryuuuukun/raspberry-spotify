@@ -4,14 +4,17 @@ import com.rasberryspotify.core.dto.track.TrackResponse;
 import com.rasberryspotify.core.dto.track.TrackUpdateRequest;
 import com.rasberryspotify.core.entities.Track;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
 import java.util.List;
 
 @Mapper(componentModel = "spring",
-        nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+        nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE,
+        uses = { UserMapper.class, PlaylistTrackMapper.class })
 public interface TrackMapper {
+    @Mapping(source = "uploadedBy", target = "author")
     TrackResponse toResponse(Track track);
     List<TrackResponse> toResponses(List<Track> tracks);
 

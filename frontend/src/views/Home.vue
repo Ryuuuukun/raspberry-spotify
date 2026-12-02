@@ -57,67 +57,24 @@ async function handleCreatePlaylist() {
 
 <template>
     <div class="flex flex-col w-full h-screen p-2 bg-black">
-        <!-- header -->
-        <!-- <div class="grid grid-cols-3 min-h-15 mb-2">
-            <div class="flex items-center">
-                <div class="w-20 pl-4 pr-4">
-                    <DropdownMenu>
-                        <DropdownMenuTrigger>
-                            <Avatar class="size-12">
-                                <AvatarImage src="1https://i.pinimg.com/736x/28/49/c3/2849c37ce9d1dfa3984057bb6d948562.jpg"></AvatarImage>
-                                <AvatarFallback class="bg-background">
-                                    <UserIcon/>
-                                </AvatarFallback>
-                            </Avatar>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent class="w-50" align="start">
-                            <DropdownMenuLabel class="text-xs font-medium text-muted-foreground">Основное</DropdownMenuLabel>
-                            <DropdownMenuGroup>
-                                <RouterLink to="/settings">
-                                    <DropdownMenuItem><UserIcon/>Аккаунт</DropdownMenuItem>
-                                </RouterLink>
-                                <RouterLink to="/profile">
-                                    <DropdownMenuItem><ShirtIcon/>Профиль</DropdownMenuItem>
-                                </RouterLink>
-                                <DropdownMenuItem><SettingsIcon/>Настройки</DropdownMenuItem>
-                            </DropdownMenuGroup>
-                            <DropdownMenuLabel class="text-xs font-medium text-muted-foreground">Профиль</DropdownMenuLabel>
-                            <DropdownMenuGroup>
-                                <DropdownMenuItem variant="destructive" @click="authStore.logout()"><LogOutIcon/>Выйти</DropdownMenuItem>
-                            </DropdownMenuGroup>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
-                <div class="w-3"></div>
-                <div class="flex gap-1">
-                    <Button variant="ghost" class="w-10 h-10">
-                        <BellIcon/>
-                    </Button>
-                    <Button variant="ghost" class="w-10 h-10 ">
-                        <UsersIcon/>
-                    </Button>
-                </div>
-            </div>
-        </div> -->
-        <!-- content -->
         <ResizablePanelGroup direction="horizontal" class="gap-1">
-            <ResizablePanel
-                :default-size="30"
-                :min-size="25"
-                :max-size="40"
-                :collapsed-size="6"
-                collapsible
-                class="rounded-lg bg-background"
-                :class="{ 'min-w-20': isLibraryCollapsed, 'max-w-20': isLibraryCollapsed }"
-                @collapse="isLibraryCollapsed = true"
-                @expand="isLibraryCollapsed = false"
-            >
-                <LibraryView
-                    :collapsed="isLibraryCollapsed"
-                    @expand="expandedLibrary = !expandedLibrary"
-                />
-            </ResizablePanel>
-            <ResizableHandle class="opacity-0"></ResizableHandle>
+<!--            <ResizablePanel-->
+<!--                :default-size="30"-->
+<!--                :min-size="25"-->
+<!--                :max-size="40"-->
+<!--                :collapsed-size="6"-->
+<!--                collapsible-->
+<!--                class="rounded-lg bg-background"-->
+<!--                :class="{ 'min-w-20': isLibraryCollapsed, 'max-w-20': isLibraryCollapsed }"-->
+<!--                @collapse="isLibraryCollapsed = true"-->
+<!--                @expand="isLibraryCollapsed = false"-->
+<!--            >-->
+<!--                <LibraryView-->
+<!--                    :collapsed="isLibraryCollapsed"-->
+<!--                    @expand="expandedLibrary = !expandedLibrary"-->
+<!--                />-->
+<!--            </ResizablePanel>-->
+<!--            <ResizableHandle class="opacity-0"></ResizableHandle>-->
             <ResizablePanel v-if="!expandedLibrary" class="rounded-lg bg-background">
                 <RouterView/>
             </ResizablePanel>
