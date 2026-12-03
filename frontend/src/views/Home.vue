@@ -33,59 +33,46 @@ import { usePlaylists } from '@/api/services/playlists.js';
 
 import LibraryView from './LibraryView.vue';
 import PlayerView from './PlayerView.vue';
+import {useHome} from "@/composable/useHome.ts";
+import {
+    AdvancedResizableHandle,
+    AdvancedResizablePanel,
+    AdvancedResizablePanelGroup
+} from "@/components/ui/advanced-resizable/index.ts";
+import AdvancedResizable from "@/components/ui/advanced-resizable/AdvancedResizable.vue";
 
+const home = useHome();
 const router = useRouter();
 const authStore = useAuthStore();
 const playlists = usePlaylists();
 
-const isLibraryCollapsed = ref(false);
+const libraryCollapsed = ref(false);
 const expandedLibrary = ref(false);
-
-async function handleCreatePlaylist() {
-    const playlistCreateRequest = {
-        title: 'Новый плейлист'
-    };
-
-    try {
-        await playlists.create(playlistCreateRequest);
-        await library.load(true);
-    } catch (e) {
-        console.log(e);
-    }
-}
 </script>
 
 <template>
     <div class="flex flex-col w-full h-screen p-2 bg-black">
         <ResizablePanelGroup direction="horizontal" class="gap-1">
-<!--            <ResizablePanel-->
-<!--                :default-size="30"-->
-<!--                :min-size="25"-->
-<!--                :max-size="40"-->
-<!--                :collapsed-size="6"-->
-<!--                collapsible-->
-<!--                class="rounded-lg bg-background"-->
-<!--                :class="{ 'min-w-20': isLibraryCollapsed, 'max-w-20': isLibraryCollapsed }"-->
-<!--                @collapse="isLibraryCollapsed = true"-->
-<!--                @expand="isLibraryCollapsed = false"-->
-<!--            >-->
-<!--                <LibraryView-->
-<!--                    :collapsed="isLibraryCollapsed"-->
-<!--                    @expand="expandedLibrary = !expandedLibrary"-->
-<!--                />-->
-<!--            </ResizablePanel>-->
-<!--            <ResizableHandle class="opacity-0"></ResizableHandle>-->
+            <ResizablePanel
+                :default-size="30"
+                :min-size="25"
+                :max-size="40"
+                :collapsed-size="6"
+                collapsible
+                class="rounded-lg bg-background"
+                :class="{ 'min-w-20': isLibraryCollapsed, 'max-w-20': isLibraryCollapsed }"
+                @collapse="isLibraryCollapsed = true"
+                @expand="isLibraryCollapsed = false"
+            >
+                <LibraryView
+                    :collapsed="isLibraryCollapsed"
+                    @expand="expandedLibrary = !expandedLibrary"
+                />
+            </ResizablePanel>
+            <ResizableHandle v-if="!home.hideLibrary.value" class="opacity-0"></ResizableHandle>
             <ResizablePanel v-if="!expandedLibrary" class="rounded-lg bg-background">
                 <RouterView/>
             </ResizablePanel>
-            <!-- <ResizableHandle class="opacity-0"></ResizableHandle> -->
-            <!-- <ResizablePanel
-                :default-size="0"
-                :max-size="30"
-                class="rounded-lg bg-background"
-            >
-
-            </ResizablePanel> -->
         </ResizablePanelGroup>
         <PlayerView/>
     </div>

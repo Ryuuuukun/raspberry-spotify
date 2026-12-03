@@ -13,10 +13,12 @@ import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip/i
 import {usePlayerStore} from "@/stores/player.ts";
 import {Empty, EmptyDescription, EmptyMedia, EmptyTitle} from "@/components/ui/empty/index.ts";
 import TransitionSmooth from "@/components/block/animate/TransitionSmooth.vue";
+import {useHome} from "@/composable/useHome.ts";
 
 const router = useRouter();
 
 const player = usePlayerStore();
+const home = useHome();
 const play = usePlay();
 
 const canvas = ref(null);
@@ -74,6 +76,8 @@ onMounted(() => {
                         variant="ghost"
                         size="icon"
                         class="rounded-full opacity-50 hover:opacity-100 hover:bg-muted-foreground/30"
+                        :class="{ 'bg-muted-foreground/30 opacity-100': !home.hideLibrary.value }"
+                        @click="home.hideLibrary.value = !home.hideLibrary.value"
                     >
                         <LibraryIcon/>
                     </Button>

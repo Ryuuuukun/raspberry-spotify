@@ -12,9 +12,9 @@ import java.util.UUID;
 @Table(name = "tracks")
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Track {
     @Id
