@@ -3,7 +3,7 @@ import {defineStore, storeToRefs} from 'pinia';
 import {Howl, Howler} from 'howler';
 
 import type {Track, RepeatMode} from '@/types/player';
-import backendClient from '@/api/axios.js';
+import client from "@/api/axios.ts";
 
 export const usePlayerStore = defineStore('player', () => {
     // State
@@ -88,7 +88,7 @@ export const usePlayerStore = defineStore('player', () => {
 
         const currentRequestId = requestId;
 
-        const { data } = await backendClient.get(
+        const { data } = await client.get(
             `/api/stream/tracks/${track.id}/link`,
         );
 

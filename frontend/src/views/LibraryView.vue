@@ -1,4 +1,9 @@
-<script setup>
+<script setup lang="ts">
+import {ExpandIcon, Grid2X2Icon, LibraryIcon, ListIcon, PlusIcon, SearchIcon, TextAlignJustifyIcon, XIcon} from '@lucide/vue';
+import {InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput} from '@/components/ui/input-group';
+import {ScrollArea} from '@/components/ui/scroll-area';
+import {Button} from '@/components/ui/button';
+
 import LibraryPlaylistContext from '@/components/subcomp/library/LibraryPlaylistContext.vue';
 import LibraryCreateContext from '@/components/subcomp/library/LibraryCreateContext.vue';
 import LibrarySelectView from '@/components/subcomp/library/LibrarySelectView.vue';
@@ -7,17 +12,10 @@ import PlaylistSplashCard from '@/components/block/playlist/PlaylistSplashCard.v
 import PlaylistShortCard from '@/components/block/playlist/PlaylistShortCard.vue';
 import PlaylistCoverCard from '@/components/block/playlist/PlaylistCoverCard.vue';
 
-import { ExpandIcon, Grid2X2Icon, LibraryIcon, ListIcon, Music2Icon, PlusIcon, SearchCheck, SearchIcon, TextAlignJustifyIcon, XIcon } from '@lucide/vue';
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
-import ScrollArea from '@/components/ui/scroll-area/ScrollArea.vue';
-import { Button } from '@/components/ui/button';
-
-import { useLibraryStore } from '@/stores/library.js';
-import { useLibrarySynchronize } from '@/composable/useLibrarySynchronize.js';
-import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
+import {useLibraryStore} from '@/stores/library.ts';
+import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
 
 const libraryStore = useLibraryStore();
-const librarySynchronize = useLibrarySynchronize();
 
 const props = defineProps({
     collapsed: {
@@ -25,6 +23,7 @@ const props = defineProps({
         required: true
     }
 });
+
 const emits = defineEmits(['expand']);
 
 // searching
@@ -39,13 +38,13 @@ function enableSearch() {
 }
 
 function focusSearch() {
-    if (searchRef.value) {
-        const inputEl = searchRef.value?.$el?.querySelector('input') || searchRef.value?.$el || searchRef.value;
-        inputEl?.focus?.();
-    }
+    // if (searchRef.value) {
+    //     const inputEl = searchRef.value?.$el?.querySelector('input') || searchRef.value?.$el || searchRef.value;
+    //     inputEl?.focus?.();
+    // }
 }
 
-async function disableSearch(event) {
+async function disableSearch(event: any) {
     if (!event.currentTarget.contains(event.relatedTarget)) {
         isSearch.value = false;
     }
@@ -63,8 +62,8 @@ const viewOptions = {
     ],
     views: [
         { type: 'short', icon: TextAlignJustifyIcon },
-        { type: 'list', icon: ListIcon },
-        { type: 'grid', icon: Grid2X2Icon }
+        { type: 'list',  icon: ListIcon },
+        { type: 'grid',  icon: Grid2X2Icon }
     ]
 };
 const viewModel = ref({
@@ -73,30 +72,21 @@ const viewModel = ref({
     view: viewOptions.views[1]
 });
 
-watch(() => viewModel.value.sort, async (value) => {
+watch(() => viewModel.value.sort, async () => {
     await libraryStore.changeSort(viewModel.value.sort.value, viewModel.value.order);
 });
-watch(() => viewModel.value.order, async (value) => {
+watch(() => viewModel.value.order, async () => {
     await libraryStore.changeSort(viewModel.value.sort.value, viewModel.value.order);
-});
-
-// list card
-const libraryCard = computed(() => {
-    if (props.collapsed) {
-        return PlaylistCoverCard;
-    } else {
-        return viewModel.value.view.component;
-    }
 });
 
 // mounted/unmounted
 onMounted(async () => {
     await libraryStore.changeSort(viewModel.value.sort.value, viewModel.value.order);
-    await librarySynchronize.init();
+    await libraryStore.startSync();
 });
 
 onUnmounted(() => {
-    librarySynchronize.destroy();
+    libraryStore.stopSync();
 });
 </script>
 
@@ -190,7 +180,7 @@ onUnmounted(() => {
                 </div>
             </Transition>
         </div>
-        <ScrollArea class="flex-1 px-2" @update="libraryStore.nextPage">
+        <ScrollArea class="flex-1 px-2" @update="libraryStore.more">
             <div :class="{
                 'grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))]': !collapsed && viewModel.view.type === 'grid'
             }">

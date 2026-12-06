@@ -1,12 +1,12 @@
 <script setup>
 import { EllipsisIcon, PenIcon, PlayIcon, PlusIcon, ShuffleIcon, TextAlignJustifyIcon, TimerIcon, UserIcon } from '@lucide/vue';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Button } from '@/components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table/index.ts';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu/index.ts';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar/index.ts';
+import { Skeleton } from '@/components/ui/skeleton/index.ts';
+import { Button } from '@/components/ui/button/index.ts';
 
-import ScrollArea from '@/components/ui/scroll-area/ScrollArea.vue';
+import ScrollArea from '../../components/ui/scroll-area/ScrollArea.vue';
 
 import {
     Dialog,
@@ -16,7 +16,7 @@ import {
     DialogHeader,
     DialogTitle,
     DialogTrigger,
-} from '@/components/ui/dialog';
+} from '@/components/ui/dialog/index.ts';
 
 import {
     FormControl,
@@ -24,9 +24,9 @@ import {
     FormItem,
     FormLabel,
     FormMessage,
-} from '@/components/ui/form';
+} from '@/components/ui/form/index.ts';
 
-import { Input } from '@/components/ui/input';
+import { Input } from '@/components/ui/input/index.ts';
 
 import UpdatePlaylistDialog from '@/components/block/dialog/UpdatePlaylistDialog.vue';
 
@@ -35,7 +35,7 @@ import { ScrollAreaScrollbar } from 'reka-ui';
 
 import { usePlaylists } from '@/api/services/playlists.js';
 import { useRoute } from 'vue-router';
-import { PageView } from '@/components/ui/page-view';
+import { PageView } from '@/components/ui/page-view/index.js';
 
 const route = useRoute();
 const playlists = usePlaylists();

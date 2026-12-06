@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import {Button} from "@/components/ui/button/index.ts";
 import {Skeleton} from "@/components/ui/skeleton/index.ts";
 import {Separator} from "@/components/ui/separator/index.ts";
@@ -21,8 +21,8 @@ const player = usePlayerStore();
 const home = useHome();
 const play = usePlay();
 
-const canvas = ref(null);
-const context = ref(null);
+const canvas  = ref<HTMLCanvasElement | null>(null);
+const context = ref<CanvasRenderingContext2D | null>(null);
 
 const Tabs = [
     {
@@ -44,7 +44,10 @@ const Tabs = [
 const tab = ref(Tabs[0]);
 
 onMounted(() => {
+    if (!canvas.value) return;
     context.value = canvas.value.getContext('2d');
+
+    if (!context.value) return;
     play.set(canvas.value, context.value);
     play.launch();
 });

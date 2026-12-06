@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import {
     PauseIcon,
     PlayIcon,
@@ -15,24 +15,26 @@ import {
 
 import {Skeleton} from '@/components/ui/skeleton/index.ts';
 import {Button} from '@/components/ui/button';
-
-import backendClient from '@/api/axios.js';
-
-import {onMounted, onUnmounted, computed, ref} from 'vue';
-import {usePlayerStore} from '@/stores/player.ts';
 import {DynamicSlider} from "@/components/ui/slider/index.ts";
+
+import {usePlayerStore} from '@/stores/player.ts';
+
 import PlayerQueue from "@/components/block/player/PlayerQueue.vue";
+
 import {useRouter} from "vue-router";
+import {onMounted, onUnmounted, computed, ref} from 'vue';
+
+import client from "@/api/axios.ts";
 
 const player = usePlayerStore();
 const router = useRouter();
 
 const hide = ref(false);
-let timer = null;
+let timer: number | null = null;
 
 onMounted(async () => {
     try {
-        const { data } = await backendClient.get('/api/tracks/my');
+        const { data } = await client.get('/api/tracks/my');
         player.queue = data;
     } catch (error) {
         console.error('Failed to load tracks', error);
@@ -52,13 +54,13 @@ onUnmounted(() => {
 });
 
 function clearHideTimer() {
-    if (timer !== undefined) {
+    if (timer) {
         clearTimeout(timer);
-        timer = undefined;
+        timer = null;
     }
 }
 
-function onMouseMove(event) {
+function onMouseMove(event?: MouseEvent) {
     clearHideTimer();
     if (event && event.clientY < window.innerHeight - 100) {
         timer = setTimeout(() => {
@@ -76,7 +78,7 @@ function onMouseLeave() {
     }, 2000);
 }
 
-function toFormatTime(seconds) {
+function toFormatTime(seconds: number) {
     if (!seconds || Number.isNaN(seconds)) return '0:00';
 
     const minutes = Math.floor(seconds / 60);
@@ -144,8 +146,8 @@ const duration = computed(() => toFormatTime(player.duration));
                                 size="icon"
                                 @click="player.toggle()"
                             >
-                                <PauseIcon v-if="player.isPlaying" fill />
-                                <PlayIcon v-else fill />
+                                <PauseIcon v-if="player.isPlaying"/>
+                                <PlayIcon v-else/>
                             </Button>
                             <Button
                                 class="rounded-full opacity-70 hover:opacity-100"
@@ -169,23 +171,23 @@ const duration = computed(() => toFormatTime(player.duration));
                                     }
                                 }"
                             >
-                                <RepeatIcon v-if="player.repeat === 'none' || player.repeat === 'all'"
-                                            :class="{ 'stroke-green-500': (player.repeat !== 'none') }"/>
-                                <Repeat1Icon v-if="player.repeat === 'one'"
-                                             :class="{ 'stroke-green-500': (player.repeat !== 'none') }"/>
+<!--                                <RepeatIcon v-if="player.repeat === 'none' || player.repeat === 'all'"-->
+<!--                                            :class="{ 'stroke-green-500': (player.repeat !== 'none') }"/>-->
+<!--                                <Repeat1Icon v-if="player.repeat === 'one'"-->
+<!--                                             :class="{ 'stroke-green-500': (player.repeat !== 'none') }"/>-->
                             </Button>
                         </div>
                         <div class="flex h-full items-center gap-4">
                             <p class="text-xs text-muted-foreground">
                                 {{ time }}
                             </p>
-                            <DynamicSlider
-                                :model-value="[player.time]"
-                                :max="player.duration"
-                                :min="0"
-                                :step="1"
-                                @update:model-value="player.setSeek"
-                            />
+<!--                            <DynamicSlider-->
+<!--                                :model-value="[player.time]"-->
+<!--                                :max="player.duration"-->
+<!--                                :min="0"-->
+<!--                                :step="1"-->
+<!--                                @update:model-value="player.setSeek"-->
+<!--                            />-->
                             <p class="text-xs text-muted-foreground">
                                 {{ duration }}
                             </p>
@@ -216,15 +218,15 @@ const duration = computed(() => toFormatTime(player.duration));
                             <Volume2Icon v-if="player.volume > 0"/>
                             <VolumeOffIcon v-else/>
                         </Button>
-                        <DynamicSlider
-                            :model-value="[player.volume]"
-                            :min="0"
-                            :max="1"
-                            :step="0.01"
-                            class="w-25 mx-2"
-                            @update:model-value="player.setVolume"
-                            @wheel.prevent="player.setVolume([player.volume + ($event.deltaY > 0 ? -0.05 : 0.05)])"
-                        />
+<!--                        <DynamicSlider-->
+<!--                            :model-value="[player.volume]"-->
+<!--                            :min="0"-->
+<!--                            :max="1"-->
+<!--                            :step="0.01"-->
+<!--                            class="w-25 mx-2"-->
+<!--                            @update:model-value="player.setVolume"-->
+<!--                            @wheel.prevent="player.setVolume([player.volume + ($event.deltaY > 0 ? -0.05 : 0.05)])"-->
+<!--                        />-->
                         <Button
                             class="rounded-full opacity-70 hover:opacity-100"
                             variant="ghost"
