@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import com.rasberryspotify.core.exception.ConflictException;
 
 import java.util.List;
 
@@ -30,7 +31,7 @@ public class GenreController {
     @PostMapping
     public ResponseEntity<GenreResponse> create(@RequestBody @Valid GenreCreateRequest req) {
         if (genreRepository.findByNameIgnoreCase(req.name()).isPresent()) {
-            throw new ConflictException(HttpStatus.CONFLICT, "Genre already exists");
+            throw new ConflictException("Genre already exists");
         }
         var saved = genreRepository.save(Genre.builder().name(req.name()).build());
 

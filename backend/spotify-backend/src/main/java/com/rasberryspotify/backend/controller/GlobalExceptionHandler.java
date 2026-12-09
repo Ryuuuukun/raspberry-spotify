@@ -1,6 +1,7 @@
 package com.rasberryspotify.backend.controller;
 
 import com.rasberryspotify.core.exception.AccessDeniedException;
+import com.rasberryspotify.core.exception.ConflictException;
 import com.rasberryspotify.core.exception.NotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -45,5 +46,10 @@ public class GlobalExceptionHandler {
                 "error", status.getReasonPhrase(),
                 "message", message
         ));
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<?> handleConflict(ConflictException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", ex.getMessage()));
     }
 }

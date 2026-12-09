@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.rasberryspotify.core.exception.ConflictException;
 
 import java.util.List;
 
@@ -31,7 +32,7 @@ public class TagController {
     @PostMapping
     public ResponseEntity<TagResponse> create(@RequestBody @Valid TagCreateRequest req) {
         if (tagRepository.findByNameIgnoreCase(req.name()).isPresent()) {
-            throw new ConflictException(HttpStatus.CONFLICT, "Tag already exists");
+            throw new ConflictException("Tag already exists");
         }
         var saved = tagRepository.save(Tag.builder().name(req.name()).build());
 
