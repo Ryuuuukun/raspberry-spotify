@@ -7,7 +7,9 @@ import com.rasberryspotify.core.entities.Playlist;
 import com.rasberryspotify.core.exception.AccessDeniedException;
 import com.rasberryspotify.core.exception.NotFoundException;
 import com.rasberryspotify.core.map.PlaylistMapper;
+import com.rasberryspotify.core.repositories.GenreRepository;
 import com.rasberryspotify.core.repositories.PlaylistRepository;
+import com.rasberryspotify.core.repositories.TagRepository;
 import com.rasberryspotify.core.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -15,7 +17,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -23,6 +27,8 @@ import java.util.UUID;
 public class PlaylistService {
     private final UserRepository userRepository;
     private final PlaylistRepository playlistRepository;
+    private final GenreRepository genreRepository;
+    private final TagRepository tagRepository;
 
     private final PlaylistMapper playlistMapper;
 
@@ -35,6 +41,10 @@ public class PlaylistService {
                 .description(request.getDescription())
                 .visibility(request.getVisibility())
                 .owner(owner)
+                .genres(request.getGenreIds() == null ? Set.of()
+                        : new HashSet<>(genreRepository.findAllById(request.getGenreIds())))
+                .tags(request.getTagIds() == null ? Set.of()
+                        : new HashSet<>(tagRepository.findAllById(request.getTagIds())))
                 .build();
 
         return playlistMapper.toResponse(playlistRepository.save(playlist));
@@ -47,6 +57,14 @@ public class PlaylistService {
 
         if (!playlist.getOwner().getId().equals(currentUserId)) {
             throw new AccessDeniedException("Only the owner can update this playlist");
+        }
+
+        if (request.getGenreIds() != null) {
+            playlist.setGenres(new HashSet<>(genreRepository.findAllById(request.getGenreIds())));
+        }
+
+        if (request.getTagIds() != null) {
+            playlist.setTags(new HashSet<>(tagRepository.findAllById(request.getTagIds())));
         }
 
         playlistMapper.updatePlaylistFromRequest(request, playlist);
