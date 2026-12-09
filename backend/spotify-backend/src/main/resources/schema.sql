@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS tracks  (
     lyrics        TEXT,
     duration_ms   INT NOT NULL,
     release_date  DATE,
-    is_public     BOOLEAN NOT NULL DEFAULT TRUE,
+    is_public     BOOLEAN NOT NULL DEFAULT FALSE,
     uploaded_by   UUID REFERENCES users(id) ON DELETE SET NULL,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -55,3 +55,37 @@ CREATE TABLE IF NOT EXISTS playlist_tracks (
 
 CREATE INDEX IF NOT EXISTS idx_playlist_tracks_playlist_position
     ON playlist_tracks(playlist_id, position);
+
+CREATE TABLE IF NOT EXISTS genres (
+    id   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(255) NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS tags (
+    id   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(255) NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS track_genres (
+    track_id UUID REFERENCES tracks(id)  ON DELETE CASCADE,
+    genre_id UUID REFERENCES genres(id) ON DELETE CASCADE,
+    PRIMARY KEY (track_id, genre_id)
+);
+
+CREATE TABLE IF NOT EXISTS track_tags (
+    track_id UUID REFERENCES tracks(id) ON DELETE CASCADE,
+    tag_id   UUID REFERENCES tags(id)   ON DELETE CASCADE,
+    PRIMARY KEY (track_id, tag_id)
+);
+
+CREATE TABLE IF NOT EXISTS playlist_genres (
+    playlist_id UUID NOT NULL REFERENCES playlists(id) ON DELETE CASCADE,
+    genre_id    UUID NOT NULL REFERENCES genres(id)    ON DELETE CASCADE,
+    PRIMARY KEY (playlist_id, genre_id)
+);
+
+CREATE TABLE IF NOT EXISTS playlist_tags (
+    playlist_id UUID NOT NULL REFERENCES playlists(id) ON DELETE CASCADE,
+    tag_id      UUID NOT NULL REFERENCES tags(id)      ON DELETE CASCADE,
+    PRIMARY KEY (playlist_id, tag_id)
+);

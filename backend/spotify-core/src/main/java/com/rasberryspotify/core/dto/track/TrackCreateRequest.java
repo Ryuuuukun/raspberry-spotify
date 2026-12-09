@@ -7,6 +7,8 @@ import jakarta.validation.constraints.Size;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.util.Set;
+import java.util.UUID;
 
 @Getter
 @Setter
@@ -35,4 +37,7 @@ public class TrackCreateRequest {
 
     @Size(max = 50000, message = "Lyrics must be at most 50000 characters")
     private String lyrics;
+
+    private Set<UUID> genreIds;
+    private Set<UUID> tagIds;
 }
