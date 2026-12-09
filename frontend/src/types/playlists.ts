@@ -1,5 +1,20 @@
 import type {User} from "@/types/user.ts";
 
+export interface PlaylistTrack {
+    id:         string;
+
+    title:      string;
+    audioUrl:   string;
+    coverUrl:   string;
+
+    position:   string;
+
+    durationMs: number;
+
+    author:     User;
+    addedBy:    User;
+}
+
 export interface Playlist {
     id:          string;
 

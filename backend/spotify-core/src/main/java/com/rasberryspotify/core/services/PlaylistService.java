@@ -43,6 +43,7 @@ public class PlaylistService {
                 .visibility(request.getVisibility())
                 .owner(owner)
                 .build();
+
         eventPublisher.publish(
                 DeliveryEventTarget.user(
                         currentUserProvider.getCurrentKeycloakId().toString(),

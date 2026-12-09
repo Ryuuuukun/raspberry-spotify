@@ -14,6 +14,7 @@ import java.util.UUID;
 @Setter
 public class PlaylistResponse {
     private UUID id;
+
     private String title;
     private String description;
     private String coverArt;
