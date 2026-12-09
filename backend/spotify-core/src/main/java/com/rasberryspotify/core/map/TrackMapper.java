@@ -12,11 +12,13 @@ import java.util.List;
 
 @Mapper(componentModel = "spring",
         nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE,
-        uses = { UserMapper.class, PlaylistTrackMapper.class })
+        uses = { UserMapper.class, GenreMapper.class, TagMapper.class })
 public interface TrackMapper {
     @Mapping(source = "uploadedBy", target = "author")
     TrackResponse toResponse(Track track);
     List<TrackResponse> toResponses(List<Track> tracks);
 
+    @Mapping(target = "genres", ignore = true)
+    @Mapping(target = "tags", ignore = true)
     void updateTrackFromRequest(TrackUpdateRequest request, @MappingTarget Track track);
 }

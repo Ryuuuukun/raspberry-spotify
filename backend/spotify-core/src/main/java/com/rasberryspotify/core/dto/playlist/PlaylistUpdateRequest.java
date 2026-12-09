@@ -4,6 +4,9 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.*;
 
+import java.util.Set;
+import java.util.UUID;
+
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -24,4 +27,7 @@ public class PlaylistUpdateRequest {
             message = "Visibility must be one of: public, private, unlisted"
     )
     private String visibility;
+
+    private Set<UUID> genreIds;
+    private Set<UUID> tagIds;
 }

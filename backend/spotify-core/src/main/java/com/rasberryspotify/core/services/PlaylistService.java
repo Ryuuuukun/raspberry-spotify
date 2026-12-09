@@ -11,7 +11,9 @@ import com.rasberryspotify.core.provider.CurrentUserProvider;
 import com.rasberryspotify.core.realtime.DeliveryEvent;
 import com.rasberryspotify.core.realtime.DeliveryEventPublisher;
 import com.rasberryspotify.core.realtime.DeliveryEventTarget;
+import com.rasberryspotify.core.repositories.GenreRepository;
 import com.rasberryspotify.core.repositories.PlaylistRepository;
+import com.rasberryspotify.core.repositories.TagRepository;
 import com.rasberryspotify.core.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -19,7 +21,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -27,6 +31,8 @@ import java.util.UUID;
 public class PlaylistService {
     private final UserRepository userRepository;
     private final PlaylistRepository playlistRepository;
+    private final GenreRepository genreRepository;
+    private final TagRepository tagRepository;
 
     private final DeliveryEventPublisher eventPublisher;
     private final CurrentUserProvider currentUserProvider;
@@ -42,6 +48,10 @@ public class PlaylistService {
                 .description(request.getDescription())
                 .visibility(request.getVisibility())
                 .owner(owner)
+                .genres(request.getGenreIds() == null ? Set.of()
+                        : new HashSet<>(genreRepository.findAllById(request.getGenreIds())))
+                .tags(request.getTagIds() == null ? Set.of()
+                        : new HashSet<>(tagRepository.findAllById(request.getTagIds())))
                 .build();
 
         eventPublisher.publish(
@@ -72,6 +82,14 @@ public class PlaylistService {
 
         if (!playlist.getOwner().getId().equals(currentUserId)) {
             throw new AccessDeniedException("Only the owner can update this playlist");
+        }
+
+        if (request.getGenreIds() != null) {
+            playlist.setGenres(new HashSet<>(genreRepository.findAllById(request.getGenreIds())));
+        }
+
+        if (request.getTagIds() != null) {
+            playlist.setTags(new HashSet<>(tagRepository.findAllById(request.getTagIds())));
         }
 
         playlistMapper.updatePlaylistFromRequest(request, playlist);
