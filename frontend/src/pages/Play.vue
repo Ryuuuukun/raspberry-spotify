@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import {Button} from "@/components/ui/button/index.ts";
-import {Skeleton} from "@/components/ui/skeleton/index.ts";
-import {Separator} from "@/components/ui/separator/index.ts";
 import {LibraryIcon, ChevronLeft, EllipsisIcon, UserRound, MicVocal, CircleDot, SearchIcon, EighthNoteIcon} from '@lucide/vue';
+import {Empty, EmptyDescription, EmptyMedia, EmptyTitle} from "@/components/ui/empty/index.ts";
+import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip/index.ts";
+import {Separator} from "@/components/ui/separator/index.ts";
+import {Skeleton} from "@/components/ui/skeleton/index.ts";
+import {Button} from "@/components/ui/button/index.ts";
 
 import TrackDropdown from "@/components/block/track/TrackDropdown.vue";
-
-import {onMounted, ref} from "vue";
-import {useRouter} from "vue-router";
-import {usePlay} from "@/composable/usePlay.ts";
-import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip/index.ts";
-import {usePlayerStore} from "@/stores/player.ts";
-import {Empty, EmptyDescription, EmptyMedia, EmptyTitle} from "@/components/ui/empty/index.ts";
 import TransitionSmooth from "@/components/block/animate/TransitionSmooth.vue";
+
+import {usePlay} from "@/composable/usePlay.ts";
 import {useHome} from "@/composable/useHome.ts";
+import {useRouter} from "vue-router";
+import {onMounted, ref} from "vue";
+import {usePlayerStore} from "@/stores/player.ts";
 
 const router = useRouter();
 
@@ -56,7 +56,7 @@ onMounted(() => {
 <template>
     <div class="@container relative flex flex-col w-full h-full">
         <canvas ref="canvas" class="absolute w-full h-full"/>
-        <div class="w-full h-16 flex items-center gap-1 px-4 sticky top-0 z-10">
+        <div class="w-full h-16 flex items-center gap-1 px-4 sticky top-0 z-10 bg-linear-to-b from-black/50 to-transparent">
             <Tooltip>
                 <TooltipTrigger>
                     <Button

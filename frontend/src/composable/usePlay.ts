@@ -587,7 +587,7 @@ export function usePlay() {
         ctx.save();
 
         ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = 0.42;
+        ctx.globalAlpha = 0.46;
         ctx.filter = `blur(${amount * 1.8}px)`;
 
         ctx.drawImage(source, 0, 0, width, height);
@@ -597,7 +597,7 @@ export function usePlay() {
         ctx.save();
 
         ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = 0.55;
+        ctx.globalAlpha = 0.59;
         ctx.filter = `blur(${amount}px)`;
 
         ctx.drawImage(source, 0, 0, width, height);
@@ -607,7 +607,7 @@ export function usePlay() {
         ctx.save();
 
         ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = 0.38;
+        ctx.globalAlpha = 0.42;
         ctx.filter = `blur(${amount * 0.65}px)`;
 
         ctx.drawImage(source, 0, 0, width, height);

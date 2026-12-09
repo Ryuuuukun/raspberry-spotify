@@ -28,19 +28,12 @@ const props = defineProps({
 
 const router = useRouter();
 
-const headerBgOpacity = ref(0);
-const headerBg = computed(() => {
-    const alpha = Math.round(255 * headerBgOpacity.value)
-        .toString(16)
-        .padStart(2, '0');
-
-    return `${props.headerColor}${alpha}`;
-});
+const opacity = ref(0);
 </script>
 
 <template>
-    <ScrollArea class="w-full h-full" @scroll="(_, top) => headerBgOpacity = Math.min(1, top / 150)">
-        <div class="w-full h-16 flex items-center gap-2 px-4 sticky top-0 z-10" :style="{ background: headerBg }">
+    <ScrollArea class="w-full h-full" @scroll="(_, top) => opacity = Math.min(1, top / 200)">
+        <div class="w-full h-16 flex items-center gap-2 px-4 absolute top-0 z-10" :style="{ opacity, backgroundColor: headerColor }">
             <Button v-if="showArrows || showBackArrow"
                     variant="secondary"
                     size="icon"
@@ -54,7 +47,7 @@ const headerBg = computed(() => {
             </Button>
             <p class="text-md font-medium">{{ props.title }}</p>
         </div>
-        <div class="px-10">
+        <div>
             <slot/>
         </div>
     </ScrollArea>

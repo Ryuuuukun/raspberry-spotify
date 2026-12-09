@@ -13,7 +13,7 @@ const router = createRouter({
             },
             children: [
                 {
-                    path: 'profile',
+                    path: 'profile/:id',
                     name: 'Profile',
                     component: () => import('@/pages/app/Profile.vue'),
                     meta: {
@@ -21,7 +21,7 @@ const router = createRouter({
                     }
                 },
                 {
-                    path: '/playlist/:id',
+                    path: 'playlist/:id',
                     name: 'Playlist',
                     component: () => import('@/pages/app/Playlist.vue'),
                     meta: {

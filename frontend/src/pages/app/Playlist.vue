@@ -1,69 +1,80 @@
-<script setup>
-import { EllipsisIcon, PenIcon, PlayIcon, PlusIcon, ShuffleIcon, TextAlignJustifyIcon, TimerIcon, UserIcon } from '@lucide/vue';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table/index.ts';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu/index.ts';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar/index.ts';
-import { Skeleton } from '@/components/ui/skeleton/index.ts';
-import { Button } from '@/components/ui/button/index.ts';
+<script setup lang="ts">
+import {PlusIcon, PenIcon, PlayIcon, ShuffleIcon, EllipsisIcon} from '@lucide/vue';
+import {PageView} from '@/components/ui/page-view';
+import {Skeleton} from "@/components/ui/skeleton";
+import {Button} from "@/components/ui/button";
 
-import ScrollArea from '../../components/ui/scroll-area/ScrollArea.vue';
+import type {Playlist} from "@/types/playlists.ts";
+import type {Track} from "@/types/track.ts";
 
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog/index.ts';
+import {computed, onMounted, ref, watch} from "vue";
+import {usePlaylist} from "@/api/services/playlist.ts";
+import {useRoute} from "vue-router";
 
-import {
-    FormControl,
-    FormField,
-    FormItem,
-    FormLabel,
-    FormMessage,
-} from '@/components/ui/form/index.ts';
-
-import { Input } from '@/components/ui/input/index.ts';
-
-import UpdatePlaylistDialog from '@/components/block/dialog/UpdatePlaylistDialog.vue';
-
-import { onMounted, ref, watch } from 'vue';
-import { ScrollAreaScrollbar } from 'reka-ui';
-
-import { usePlaylists } from '@/api/services/playlists.js';
-import { useRoute } from 'vue-router';
-import { PageView } from '@/components/ui/page-view/index.js';
-
+const service = usePlaylist();
 const route = useRoute();
-const playlists = usePlaylists();
 
-const playlist = ref({});
-
-watch(() => route.params.id, reload);
-onMounted(() => reload(route.params.id));
-
-const SortType = [
-    { label: 'Название', value: 'title' },
-    { label: 'По дате добавления', value: 'date' },
-];
-
-const currentSortType = ref(SortType[0]);
-
-async function reload(id) {
-    try {
-        playlist.value = await playlists.get(id);
-    } catch (e) {
-        throw e;
+watch(() => route.params.id, async value => {
+    if (value) {
+        playlist.value = await service.get(value as string);
     }
-}
+});
+
+const playlist = ref<Playlist | null>(null);
+const tracks = computed<Track[]>(() => {
+    if (!playlist.value) return [];
+
+    return [...playlist.value.tracks]
+        .sort((a, b) => a.position - b.position)
+        .map(item => item.track);
+});
+
+onMounted(async () => {
+    playlist.value = await service.get(route.params.id as string);
+});
 </script>
 
 <template>
-    <PageView :show-arrows="false">
-        <div v-for="n in 50" class="size-20">
+    <PageView :show-arrows="false" :title="playlist?.title">
+        <div class="@container w-full p-5 flex gap-5 items-end bg-muted/15">
+            <Skeleton class="w-[20cqw] min-w-30 max-w-50 aspect-square"/>
+            <div class="space-y-5 py-2">
+                <p class="text-5xl font-black">{{ playlist?.title }}</p>
+                <RouterLink :to="{ name: 'Profile', params: { id: playlist?.owner.id } }" class="w-fit flex items-center">
+                    <Skeleton class="size-6 rounded-full"/>
+                    <Button variant="link" class="px-2">
+                        <p class="font-bold">{{ playlist?.owner.username }}</p>
+                    </Button>
+                </RouterLink>
+            </div>
+        </div>
+        <div class="flex items-center gap-2 px-5 py-5">
+            <Button class="size-12 rounded-full">
+                <PlayIcon class="fill-black"/>
+            </Button>
+            <Button variant="ghost" size="icon-lg" class="rounded-full">
+                <ShuffleIcon/>
+            </Button>
+            <Button variant="ghost" size="icon-lg" class="rounded-full">
+                <EllipsisIcon/>
+            </Button>
+        </div>
+        <div class="flex gap-2 px-5 py-2">
+            <Button :disabled="!playlist" variant="secondary" class="rounded-full">
+                <PlusIcon/>
+                <p>Добавить</p>
+            </Button>
+            <Button :disabled="!playlist" variant="secondary" class="rounded-full">
+                <PenIcon/>
+                <p>Название и сведения</p>
+            </Button>
+        </div>
+        <div v-for="track in tracks">
+            <div class="grid grid-cols-3">
+                <p>{{ track.title }}</p>
+            </div>
+        </div>
+        <div v-for="_ in 25" class="size-10">
 
         </div>
     </PageView>

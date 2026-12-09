@@ -1,9 +1,9 @@
 <script setup>
-import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu/index.ts';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group/index.ts';
 import { ChevronDown, ChevronUp } from '@lucide/vue';
-import { Button } from '@/components/ui/button';
-import { ButtonGroup, ButtonGroupSeparator } from '@/components/ui/button-group';
+import { Button } from '@/components/ui/button/index.ts';
+import { ButtonGroup, ButtonGroupSeparator } from '@/components/ui/button-group/index.ts';
 
 const props = defineProps({
     options: {

@@ -24,13 +24,11 @@ public class TrackResponse {
     private LocalDate releaseDate;
     private Boolean isPublic;
     private String lyrics;
+
     private Set<TagResponse> tags;
     private Set<GenreResponse> genres;
 
     private UserResponse author;
-
-    private UUID uploadedById;
-    private String uploadedByUsername;
 
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;

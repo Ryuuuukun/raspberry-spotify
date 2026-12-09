@@ -1,4 +1,4 @@
-package com.rasberryspotify.search.Security;
+package com.rasberryspotify.search.security;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;

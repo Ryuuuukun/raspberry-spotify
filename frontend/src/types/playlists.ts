@@ -1,41 +1,55 @@
 import type {User} from "@/types/user.ts";
+import type {Track} from "@/types/track.ts";
+import type {Tag} from "@/types/tag.ts";
+import type {Genre} from "@/types/genre.ts";
 
 export interface PlaylistTrack {
-    id:         string;
+    track:    Track;
 
-    title:      string;
-    audioUrl:   string;
-    coverUrl:   string;
+    position: number;
 
-    position:   string;
-
-    durationMs: number;
-
-    author:     User;
-    addedBy:    User;
+    addedBy:  User;
+    addedAt:  string;
 }
 
 export interface Playlist {
     id:          string;
 
     title:       string;
-    description: string;
     coverArt:    string;
-    visibility:  string;
+    description: string;
 
-    owner:       User
+    visibility:  'public' | 'private' | 'unlisted';
+
+    tags:        Tag[];
+    genres:      Genre[];
+
+    owner:       User;
+
+    tracks:      PlaylistTrack[];
+
+    createdAt:   string;
+    updatedAt:   string;
 }
 
 export interface PlaylistCreate {
     title:       string;
-    description: string;
     coverArt:    string;
+    description: string;
+
     visibility:  'public' | 'private' | 'unlisted';
+
+    tagIds:      string[];
+    genreIds:    string[];
 }
 
 export interface PlaylistUpdate {
     title:       string;
-    description: string;
     coverArt:    string;
+    description: string;
+
     visibility:  'public' | 'private' | 'unlisted';
+
+    tagIds:      string[];
+    genreIds:    string[];
 }

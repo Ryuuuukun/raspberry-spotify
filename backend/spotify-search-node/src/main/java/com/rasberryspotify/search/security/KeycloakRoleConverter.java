@@ -1,4 +1,4 @@
-package com.rasberryspotify.search.Security;
+package com.rasberryspotify.search.security;
 
 import com.rasberryspotify.core.services.UserService;
 import org.springframework.core.convert.converter.Converter;

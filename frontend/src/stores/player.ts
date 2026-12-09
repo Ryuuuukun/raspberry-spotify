@@ -2,7 +2,9 @@ import {computed, ref} from 'vue';
 import {defineStore, storeToRefs} from 'pinia';
 import {Howl, Howler} from 'howler';
 
-import type {Track, RepeatMode} from '@/types/player';
+import type {RepeatMode} from '@/types/player';
+import type {Track} from "@/types/track.ts";
+
 import client from "@/api/axios.ts";
 
 export const usePlayerStore = defineStore('player', () => {
@@ -237,8 +239,8 @@ export const usePlayerStore = defineStore('player', () => {
     }
 
     // Controls
-    function setSeek(value: number[]) {
-        if (!sound) return;
+    function setSeek(value?: number[]) {
+        if (!sound || !value) return;
 
         const seconds = value[0] ?? 0;
         const position = Math.max(
@@ -250,7 +252,9 @@ export const usePlayerStore = defineStore('player', () => {
         time.value = position;
     }
 
-    function setVolume(value: number[]) {
+    function setVolume(value?: number[]) {
+        if (!value) return;
+
         lastvolume.value = volume.value;
         volume.value = Math.max(0, Math.min(1, value[0]));
         Howler.volume(volume.value);
