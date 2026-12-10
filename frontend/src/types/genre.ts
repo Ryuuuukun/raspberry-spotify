@@ -1,8 +1,4 @@
-export interface Genre {
-    id:   string;
-    name: string;
-}
+import type {Mark, MarkCreate} from "@/types/mark.ts";
 
-export interface GenreCreate {
-    name: string;
-}
+export type Genre = Mark;
+export type GenreCreate = MarkCreate;

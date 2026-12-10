@@ -32,7 +32,7 @@ const hide = ref(false);
 let timer: number | null = null;
 
 onMounted(async () => {
-    player.queue = await tracks.my();
+    player.queue = (await tracks.my()).content;
 
     window.addEventListener('mousemove', onMouseMove, { passive: true });
     window.addEventListener('mouseleave', onMouseLeave, { passive: true });

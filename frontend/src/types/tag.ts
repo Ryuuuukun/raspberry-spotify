@@ -1,8 +1,4 @@
-export interface Tag {
-    id:   string;
-    name: string;
-}
+import type {Mark, MarkCreate} from "@/types/mark.ts";
 
-export interface TagCreate {
-    name: string;
-}
+export type Tag = Mark;
+export type TagCreate = MarkCreate;

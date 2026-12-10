@@ -1,44 +1,84 @@
 <script setup lang="ts">
-import {EllipsisIcon, EyeOffIcon, FileInputIcon, LinkIcon, PenIcon, CircleDotIcon, SparklesIcon, TrashIcon, AudioWaveformIcon, ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon} from "@lucide/vue";
-import {Table, TableBody, TableRow, TableCell, TableHead, TableHeader} from "@/components/ui/table";
-import {Skeleton} from "@/components/ui/skeleton";
-import {Button} from "@/components/ui/button";
-import {Badge} from "@/components/ui/badge";
+import {
+    EllipsisIcon,
+    EyeOffIcon,
+    FileInputIcon,
+    LinkIcon,
+    PenIcon,
+    CircleDotIcon,
+    SparklesIcon,
+    TrashIcon,
+    AudioWaveformIcon,
+    ChevronLeftIcon,
+    ChevronRightIcon,
+    ChevronsLeftIcon,
+    ChevronsRightIcon,
+    CircleStarIcon,
+    CalendarPlusIcon,
+    CalendarSyncIcon,
+    TagIcon,
+    ChevronUpIcon,
+    ChevronDownIcon,
+} from "@lucide/vue";
 import {
     DropdownMenu,
     DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
+import {Empty, EmptyDescription, EmptyMedia, EmptyTitle} from "@/components/ui/empty";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle
+} from "@/components/ui/dialog";
+import {Table, TableBody, TableRow, TableCell, TableHead, TableHeader} from "@/components/ui/table";
+import {Skeleton} from "@/components/ui/skeleton";
+import {Button} from "@/components/ui/button";
+import {Badge} from "@/components/ui/badge";
+
+import UploadMarkSelect from "@/components/view/app/upload/UploadMarkSelect.vue";
 
 import type {Track, TrackUpdate} from "@/types/track.ts";
 import type {Pageable} from "@/types/page.ts";
+import type {Genre} from "@/types/genre.ts";
+import type {Tag} from "@/types/tag.ts";
 
+import {useTag} from "@/api/services/tag.ts";
+import {useGenre} from "@/api/services/genre.ts";
 import {useTrack} from "@/api/services/track.ts";
 import {onMounted, ref, watch} from "vue";
-import {Empty, EmptyDescription, EmptyMedia, EmptyTitle} from "@/components/ui/empty";
+import {Input} from "@/components/ui/input";
 
-const service = useTrack();
+const trackService = useTrack();
+const genreService = useGenre();
+const tagService = useTag();
 
-const tracks = ref<Track[] | null>(null);
+const tracks = ref<Track[]>([]);
+const genres = ref<Genre[]>([]);
+const tags = ref<Tag[]>([]);
+
 const pageable = ref<Pageable & { total: number }>({
     page:  0,
     size:  10,
     total: 0,
     sort:  ''
 });
+const sortField = ref('title');
+const sortOrder = ref<'asc' | 'desc'>('asc');
 
 watch(() => pageable.value.page, async value => {
-    if (value != null) {
-        await onLoad();
-    }
+    if (value != null) await onLoad();
 });
 
 const loading = ref(false);
 const error = ref<string | null>(null);
 
 onMounted(() => {
-    onLoad();
+    onChangeSort('title');
 });
 
 async function onLoad() {
@@ -46,16 +86,31 @@ async function onLoad() {
         loading.value = true;
         error.value = null;
         try {
-            const page = await service.my(pageable.value);
+            tags.value = await tagService.all();
+            genres.value = await genreService.all();
+
+            const page = await trackService.my(pageable.value);
 
             tracks.value = page.content;
             pageable.value.total = page.page.totalPages;
         } catch (e) {
-
+            console.error(e);
         } finally {
             loading.value = false;
         }
     }
+}
+
+async function onChangeSort(field: string) {
+    if (sortField.value !== field) {
+        sortField.value = field;
+        sortOrder.value = 'asc';
+    } else {
+        sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc';
+    }
+
+    pageable.value.sort = `${sortField.value},${sortOrder.value}`;
+    await onLoad();
 }
 
 function onFormatDate(date: string) {
@@ -67,6 +122,21 @@ function onFormatDate(date: string) {
     });
 }
 
+async function onUpdate(track: Track) {
+    const request: TrackUpdate = {
+        ...track,
+        tagIds:   track.tags?.map(e => e.id),
+        genreIds: track.genres?.map(e => e.id)
+    };
+
+    try {
+        await trackService.update(track.id, request);
+        await onLoad();
+    } catch (e) {
+        console.error(e);
+    }
+}
+
 async function onUpdatePublic(track: Track) {
     const request: TrackUpdate = {
         ...track,
@@ -76,51 +146,98 @@ async function onUpdatePublic(track: Track) {
     };
 
     try {
-        await service.update(track.id, request);
+        await trackService.update(track.id, request);
         await onLoad();
     } catch (e) {
-
+        console.error(e);
     }
 }
 
 async function onDelete(track: Track) {
     try {
-        await service.remove(track.id);
+        await trackService.remove(track.id);
     } catch (e) {
+        console.error(e);
+    }
+}
 
+const createDialogOpen = ref(false);
+const createType = ref<'tag' | 'genre'>('tag');
+const createName = ref('');
+
+function onOpenCreate(type: 'tag' | 'genre') {
+    createType.value = type;
+    createName.value = '';
+    createDialogOpen.value = true;
+}
+
+async function onCreateMark() {
+    const name = createName.value.trim();
+    if (!name) return;
+
+    try {
+        if (createType.value === 'tag') {
+            await tagService.create({ name });
+            tags.value = await tagService.all();
+        } else {
+            await genreService.create({ name });
+            genres.value = await genreService.all();
+        }
+
+        createDialogOpen.value = false;
+    } catch (e) {
+        console.error(e);
     }
 }
 </script>
 
 <template>
-    <div class="space-y-2">
-        <div class="rounded-md overflow-hidden border">
-            <Table>
+    <div class="space-y-3">
+        <div class="rounded-md overflow-hidden border" :class="{ 'border-dashed': !pageable.total }">
+            <Table v-if="pageable.total">
                 <TableHeader class="bg-muted/50">
                     <TableRow class="h-12">
                         <TableHead>
 
                         </TableHead>
                         <TableHead>
+                            <Button variant="ghost" @click="onChangeSort('title')">
+                                <CircleDotIcon/> Название
+                                <ChevronUpIcon v-if="sortOrder === 'asc' && sortField === 'title'"/>
+                                <ChevronDownIcon v-if="sortOrder === 'desc' && sortField === 'title'"/>
+                            </Button>
+                        </TableHead>
+                        <TableHead>
+                            <Button variant="ghost" @click="onChangeSort('isPublic')">
+                                <CircleStarIcon/> Статус
+                                <ChevronUpIcon v-if="sortOrder === 'asc' && sortField === 'isPublic'"/>
+                                <ChevronDownIcon v-if="sortOrder === 'desc' && sortField === 'isPublic'"/>
+                            </Button>
+                        </TableHead>
+                        <TableHead class="text-center" @click="onChangeSort('createdAt')">
                             <Button variant="ghost">
-                                Название
+                                <CalendarPlusIcon/> Дата загрузки
+                                <ChevronUpIcon v-if="sortOrder === 'asc' && sortField === 'createdAt'"/>
+                                <ChevronDownIcon v-if="sortOrder === 'desc' && sortField === 'createdAt'"/>
+                            </Button>
+                        </TableHead>
+                        <TableHead class="text-center">
+                            <Button variant="ghost" @click="onChangeSort('updatedAt')">
+                                <CalendarSyncIcon/> Дата обновления
+                                <ChevronUpIcon v-if="sortOrder === 'asc' && sortField === 'updatedAt'"/>
+                                <ChevronDownIcon v-if="sortOrder === 'desc' && sortField === 'updatedAt'"/>
                             </Button>
                         </TableHead>
                         <TableHead>
                             <Button variant="ghost">
-                                Статус
+                                <TagIcon/> Теги
                             </Button>
                         </TableHead>
-                        <TableHead>
+                        <TableCell>
                             <Button variant="ghost">
-                                Дата загрузки
+                                <TagIcon/> Жанры
                             </Button>
-                        </TableHead>
-                        <TableHead>
-                            <Button variant="ghost">
-                                Дата обновления
-                            </Button>
-                        </TableHead>
+                        </TableCell>
                         <TableHead>
 
                         </TableHead>
@@ -134,18 +251,36 @@ async function onDelete(track: Track) {
                         <TableCell>
                             <p>{{ track.title }}</p>
                         </TableCell>
-                        <TableCell>
+                        <TableCell class="w-40">
                             <Badge :variant="track.isPublic ? 'default' : 'secondary'" :class="{ 'bg-blue-600 text-white': track.isPublic }">
                                 <SparklesIcon v-if="track.isPublic"/>
                                 <EyeOffIcon v-else/>
                                 {{ track.isPublic ? 'Публичный' : 'Не публичный' }}
                             </Badge>
                         </TableCell>
-                        <TableCell>
+                        <TableCell class="text-center">
                             <p>{{ onFormatDate(track.createdAt) }}</p>
                         </TableCell>
-                        <TableCell>
+                        <TableCell class="text-center">
                             <p>{{ onFormatDate(track.updatedAt) }}</p>
+                        </TableCell>
+                        <TableCell class="max-w-40">
+                            <UploadMarkSelect
+                                v-model="track.tags"
+                                :data="tags"
+                                placeholder="Выберите теги..."
+                                @update="onUpdate(track)"
+                                @create="onOpenCreate('tag')"
+                            />
+                        </TableCell>
+                        <TableCell class="max-w-40">
+                            <UploadMarkSelect
+                                v-model="track.genres"
+                                :data="genres"
+                                placeholder="Выберите жанры..."
+                                @update="onUpdate(track)"
+                                @create="onOpenCreate('genre')"
+                            />
                         </TableCell>
                         <TableCell class="w-px text-center">
                             <DropdownMenu>
@@ -199,6 +334,31 @@ async function onDelete(track: Track) {
                 </Empty>
             </div>
         </div>
+        <Dialog v-model:open="createDialogOpen">
+            <DialogContent>
+                <form @submit.prevent="onCreateMark">
+                    <DialogHeader>
+                        <DialogTitle>
+                            Новый {{ createType === 'tag' ? 'тег' : 'жанр' }}
+                        </DialogTitle>
+                        <DialogDescription>
+                            Укажите название {{ createType === 'tag' ? 'тега' : 'жанра' }}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div class="py-5">
+                        <Input v-model="createName"/>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="ghost" @click="createDialogOpen = false">
+                            Отмена
+                        </Button>
+                        <Button type="submit" :disabled="!createName.trim()">
+                            Создать
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
         <div v-if="pageable.total" class="flex items-center justify-end gap-10">
             <p class="text-md text-muted-foreground">
                 Страница {{ (pageable.page + 1) }} из {{ pageable.total }}

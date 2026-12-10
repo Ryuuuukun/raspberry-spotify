@@ -25,7 +25,7 @@ export interface TrackCreate {
     title:      string;
 
     fileKey:    string;
-    coverArt:   string;
+    coverArt?:  string;
 
     durationMs: number;
 
