@@ -10,17 +10,19 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-@AllArgsConstructor
-@NoArgsConstructor
-@Builder
 @Getter
 @Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class PlaylistResponse {
     private UUID id;
+
     private String title;
     private String description;
     private String coverArt;
     private String visibility;
+
     private Set<TagResponse> tags;
     private Set<GenreResponse> genres;
 

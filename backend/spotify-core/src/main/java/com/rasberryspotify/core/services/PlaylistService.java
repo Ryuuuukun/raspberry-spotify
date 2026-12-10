@@ -7,6 +7,10 @@ import com.rasberryspotify.core.entities.Playlist;
 import com.rasberryspotify.core.exception.AccessDeniedException;
 import com.rasberryspotify.core.exception.NotFoundException;
 import com.rasberryspotify.core.map.PlaylistMapper;
+import com.rasberryspotify.core.provider.CurrentUserProvider;
+import com.rasberryspotify.core.realtime.DeliveryEvent;
+import com.rasberryspotify.core.realtime.DeliveryEventPublisher;
+import com.rasberryspotify.core.realtime.DeliveryEventTarget;
 import com.rasberryspotify.core.repositories.GenreRepository;
 import com.rasberryspotify.core.repositories.PlaylistRepository;
 import com.rasberryspotify.core.repositories.TagRepository;
@@ -30,6 +34,9 @@ public class PlaylistService {
     private final GenreRepository genreRepository;
     private final TagRepository tagRepository;
 
+    private final DeliveryEventPublisher eventPublisher;
+    private final CurrentUserProvider currentUserProvider;
+
     private final PlaylistMapper playlistMapper;
 
     @Transactional
@@ -47,6 +54,15 @@ public class PlaylistService {
                         : new HashSet<>(tagRepository.findAllById(request.getTagIds())))
                 .build();
 
+        eventPublisher.publish(
+                DeliveryEventTarget.user(
+                        currentUserProvider.getCurrentKeycloakId().toString(),
+                        "/queue/library"
+                ),
+                DeliveryEvent.builder()
+                        .type(DeliveryEvent.Type.LIBRARY_UPDATE).build()
+        );
+
         return playlistMapper.toResponse(playlistRepository.save(playlist));
     }
 
@@ -54,6 +70,15 @@ public class PlaylistService {
     public PlaylistResponse update(UUID playlistId, UUID currentUserId, PlaylistUpdateRequest request) {
         var playlist = playlistRepository.findById(playlistId)
                 .orElseThrow(() -> new NotFoundException("Playlist was not found."));
+        playlistMapper.updatePlaylistFromRequest(request, playlist);
+        eventPublisher.publish(
+                DeliveryEventTarget.user(
+                        currentUserProvider.getCurrentKeycloakId().toString(),
+                        "/queue/library"
+                ),
+                DeliveryEvent.builder()
+                        .type(DeliveryEvent.Type.LIBRARY_UPDATE).build()
+        );
 
         if (!playlist.getOwner().getId().equals(currentUserId)) {
             throw new AccessDeniedException("Only the owner can update this playlist");
@@ -81,6 +106,14 @@ public class PlaylistService {
         }
 
         playlistRepository.delete(playlist);
+        eventPublisher.publish(
+                DeliveryEventTarget.user(
+                        currentUserProvider.getCurrentKeycloakId().toString(),
+                        "/queue/library"
+                ),
+                DeliveryEvent.builder()
+                        .type(DeliveryEvent.Type.LIBRARY_UPDATE).build()
+        );
     }
 
     @Transactional(readOnly = true)
@@ -93,6 +126,12 @@ public class PlaylistService {
     @Transactional(readOnly = true)
     public List<PlaylistResponse> getByOwner(UUID ownerId) {
         return playlistMapper.toResponses(playlistRepository.findAllByOwnerId(ownerId));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PlaylistResponse> getByOwner(UUID ownerId, Pageable pageable) {
+        return playlistRepository.findAllByOwnerId(ownerId, pageable)
+                .map(playlistMapper::toResponse);
     }
 
     @Transactional(readOnly = true)

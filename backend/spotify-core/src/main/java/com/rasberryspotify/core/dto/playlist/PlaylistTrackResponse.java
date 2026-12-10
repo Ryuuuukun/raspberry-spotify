@@ -1,18 +1,21 @@
 package com.rasberryspotify.core.dto.playlist;
 
+import com.rasberryspotify.core.dto.track.TrackResponse;
+import com.rasberryspotify.core.dto.user.UserResponse;
 import lombok.*;
 
-import java.util.UUID;
+import java.time.OffsetDateTime;
 
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class PlaylistTrackResponse {
-    private UUID trackId;
-    private String title;
-    private String coverArt;
-    private Integer durationMs;
+    private TrackResponse track;
+
     private Integer position;
+
+    private UserResponse addedBy;
+    private OffsetDateTime addedAt;
 }
