@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import {PageView} from "@/components/ui/page-view/index.js";
 import {EighthNote} from '@lucide/vue';
 import {
@@ -15,18 +15,14 @@ import {Separator} from "@/components/ui/separator/index.ts";
 import {InputGroup, InputGroupTextarea} from "@/components/ui/input-group/index.ts";
 import {Field, FieldLabel, FieldLegend} from "@/components/ui/field/index.ts";
 
-import TrackCard from "@/components/block/track/TrackCard.vue";
-
 import {useRouter} from 'vue-router';
 import {onMounted, ref} from "vue";
 
 import {toTypedSchema} from "@vee-validate/zod";
 import {Form, useForm} from "vee-validate";
 import {z} from 'zod';
-import backendClient from "@/api/axios.js";
-
-const router = useRouter();
-
+import client from "@/api/axios.ts";
+import UploadTracksTable from "@/components/view/app/upload/UploadTracksTable.vue";
 const schema = z.object({
     title: z.string()
         .trim()
@@ -64,6 +60,11 @@ const fileUrl = ref(null);
 const isUploading = ref(false);
 const isProcessing = ref(false);
 const uploadError = ref('');
+
+
+onMounted(() => {
+
+});
 
 function openFilePicker() {
     fileInput.value?.click();
@@ -158,7 +159,7 @@ const onSubmit = handleSubmit(async (values) => {
         const uploadedFileUrl = fileUrl.value ?? await uploadFile();
         const uploadedDuration = await getAudioDuration(values.file);
 
-        await backendClient.post('/api/tracks', {
+        await client.post('/api/tracks', {
             title: values.title,
             description: values.description,
             fileKey: uploadedFileUrl,
@@ -167,26 +168,23 @@ const onSubmit = handleSubmit(async (values) => {
     } catch (error) {
         console.error(error);
 
-        uploadError.value =
-            error.response?.data?.message ??
-            error.message ??
-            'Не удалось создать композицию';
+        uploadError.value = 'Не удалось создать композицию';
     } finally {
         isProcessing.value = false;
     }
 });
-
-const tracks = ref([]);
-
-onMounted(async () => {
-    const { data } = await backendClient.get('/api/tracks/my');
-    tracks.value = data;
-});
-
 </script>
 
 <template>
-    <PageView :show-arrows="false" title="Загрузить композицию">
+    <PageView
+        :show-arrows="false"
+        content-class="p-10 space-y-10"
+        title="Загрузить композицию"
+    >
+        <div>
+            <p class="text-2xl font-bold">Загрузить композицию</p>
+            <p class="text-muted-foreground">Загрузка новой композиции и публикация.</p>
+        </div>
         <Form class="grid grid-cols-2 gap-5" @submit="onSubmit">
             <Empty class="border border-dashed">
                 <EmptyHeader>
@@ -247,16 +245,10 @@ onMounted(async () => {
                 </Button>
             </Field>
         </Form>
-        <Separator class="my-5"/>
-        <div>
-            <p class="text-lg font-bold">Загруженные композиции</p>
-            <div class="py-2">
-
-            </div>
-            <TrackCard
-                v-for="item in tracks"
-                :track="item"
-            />
+        <Separator/>
+        <div class="space-y-5">
+            <p class="text-2xl font-bold">Загруженные композиции</p>
+            <UploadTracksTable/>
         </div>
     </PageView>
 </template>

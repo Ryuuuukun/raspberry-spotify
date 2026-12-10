@@ -20,6 +20,10 @@ const props = defineProps({
         type: String,
         default: '#151515'
     },
+    contentClass: {
+        type: String,
+        default: ''
+    },
     title: {
         type: String,
         default: ''
@@ -47,7 +51,7 @@ const opacity = ref(0);
             </Button>
             <p class="text-md font-medium">{{ props.title }}</p>
         </div>
-        <div>
+        <div :class="contentClass">
             <slot/>
         </div>
     </ScrollArea>

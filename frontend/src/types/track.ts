@@ -7,6 +7,7 @@ export interface Track {
 
     title:      string;
     author:     User;
+    isPublic:   boolean;
 
     audioUrl:   string;
     coverArt:   string;
@@ -15,7 +16,6 @@ export interface Track {
 
     tags:       Tag[];
     genres:     Genre[];
-
 
     createdAt:  string;
     updatedAt:  string;
@@ -34,13 +34,14 @@ export interface TrackCreate {
 }
 
 export interface TrackUpdate {
-    title:      string;
+    title: string;
 
-    audioUrl:   string;
-    coverArt:   string;
+    audioUrl: string;
+    coverArt: string;
+    isPublic: boolean;
 
     durationMs: number;
 
-    tagIds:     string[];
-    genreIds:   string[];
+    tagIds: string[];
+    genreIds: string[];
 }

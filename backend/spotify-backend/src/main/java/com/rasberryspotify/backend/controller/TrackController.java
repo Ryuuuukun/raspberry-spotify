@@ -7,6 +7,8 @@ import com.rasberryspotify.core.dto.track.TrackUpdateRequest;
 import com.rasberryspotify.core.services.TrackService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -30,9 +32,9 @@ public class TrackController {
     }
 
     @GetMapping("/my")
-    public ResponseEntity<List<TrackResponse>> getMyTracks() {
-        return ResponseEntity.ok(
-                trackService.getMyTracks(userProvider.getCurrentUserId()));
+    public ResponseEntity<Page<TrackResponse>> getMyTracks(Pageable pageable) {
+        return ResponseEntity.ok(trackService
+                .getMyTracks(userProvider.getCurrentUserId(), pageable));
     }
 
     @GetMapping("/{id}")
