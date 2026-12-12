@@ -1,7 +1,20 @@
-<script setup>
+<script setup lang="ts">
+import {TooltipProvider} from '@/components/ui/tooltip';
 
+import {onMounted, onUnmounted} from 'vue';
+import {socket} from "@/api/websocket.ts";
+
+onMounted(async () => {
+    await socket.connect();
+});
+
+onUnmounted(async () => {
+    await socket.disconnect();
+});
 </script>
 
 <template>
-    <h1>Hello, World!</h1>
+    <TooltipProvider>
+        <RouterView/>
+    </TooltipProvider>
 </template>

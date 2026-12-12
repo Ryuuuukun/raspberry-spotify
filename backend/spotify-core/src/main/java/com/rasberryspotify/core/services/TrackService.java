@@ -15,6 +15,8 @@ import com.rasberryspotify.core.repositories.TagRepository;
 import com.rasberryspotify.core.repositories.TrackRepository;
 import com.rasberryspotify.core.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -99,6 +101,12 @@ public class TrackService {
     @Transactional(readOnly = true)
     public List<TrackResponse> getMyTracks(UUID currentUserId) {
         return trackMapper.toResponses(trackRepository.findAllByUploadedById(currentUserId));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<TrackResponse> getMyTracks(UUID userId, Pageable pageable) {
+        return this.trackRepository.findAllByUploadedById(userId, pageable)
+                .map(this.trackMapper::toResponse);
     }
 
     @Transactional

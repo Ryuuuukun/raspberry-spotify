@@ -1,7 +1,7 @@
 package com.rasberryspotify.search.controller;
 
 import com.rasberryspotify.core.dto.search.SearchResponse;
-import com.rasberryspotify.search.Security.CurrentUserProvider;
+import com.rasberryspotify.core.provider.CurrentUserProvider;
 import com.rasberryspotify.search.service.SearchService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
