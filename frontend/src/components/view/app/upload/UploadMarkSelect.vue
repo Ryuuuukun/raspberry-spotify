@@ -52,7 +52,7 @@ watch(open, (value, prev) => {
                 </Button>
             </ComboboxTrigger>
         </ComboboxAnchor>
-        <ComboboxList class="w-80">
+        <ComboboxList class="w-80 border-none">
             <ComboboxInput placeholder="Найти тег..."/>
             <ComboboxEmpty class="opacity-50">Список тегов пуст</ComboboxEmpty>
             <ComboboxGroup>

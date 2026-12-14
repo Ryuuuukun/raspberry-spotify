@@ -1,4 +1,4 @@
-package com.rasberryspotify.core.services;
+package com.rasberryspotify.backend.services;
 
 import com.rasberryspotify.core.dto.playlist.PlaylistCreateRequest;
 import com.rasberryspotify.core.dto.playlist.PlaylistResponse;
@@ -29,9 +29,9 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class PlaylistService {
-    private final UserRepository userRepository;
     private final PlaylistRepository playlistRepository;
     private final GenreRepository genreRepository;
+    private final UserRepository userRepository;
     private final TagRepository tagRepository;
 
     private final DeliveryEventPublisher eventPublisher;
@@ -45,6 +45,7 @@ public class PlaylistService {
                 .orElseThrow(() -> new NotFoundException("User was not found."));
         var playlist = Playlist.builder()
                 .title(request.getTitle())
+                .coverArt(request.getCoverArt())
                 .description(request.getDescription())
                 .visibility(request.getVisibility())
                 .owner(owner)

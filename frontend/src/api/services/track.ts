@@ -1,6 +1,7 @@
 import type {Track, TrackCreate, TrackUpdate} from "@/types/track.ts";
-import client from "@/api/axios.ts";
 import type {Pageable, Page} from "@/types/page.ts";
+
+import client from "@/api/axios.ts";
 
 export const API_TRACK_URL = '/api/tracks';
 
@@ -29,8 +30,8 @@ export function useTrack() {
         return (await client.put<Track>(`${API_TRACK_URL}/${id}`, request)).data;
     }
 
-    async function remove(id: string): Promise<void> {
-        return (await client.delete(`${API_TRACK_URL}/${id}`));
+    async function remove(id: string): Promise<boolean> {
+        return (await client.delete<boolean>(`${API_TRACK_URL}/${id}`)).data;
     }
 
     return {

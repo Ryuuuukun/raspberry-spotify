@@ -54,7 +54,7 @@ function clearHideTimer() {
 
 function onMouseMove(event?: MouseEvent) {
     clearHideTimer();
-    if (event && event.clientY < window.innerHeight - 100) {
+    if (event && event.clientY < window.innerHeight - 50) {
         timer = setTimeout(() => {
             hide.value = true;
         }, 2000);

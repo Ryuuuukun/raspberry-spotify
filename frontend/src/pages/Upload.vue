@@ -37,6 +37,7 @@ import {
     DialogHeader,
     DialogTitle
 } from "@/components/ui/dialog";
+import {getColorSync} from "colorthief";
 
 
 const schema = z.object({
@@ -45,7 +46,7 @@ const schema = z.object({
         .min(2, 'Название должно содержать минимум 2 символа')
         .max(255, 'Максимум 100 символов'),
     audio: z.custom(file => file instanceof File, 'Выберите аудиофайл'),
-    cover: z.custom(file => file instanceof File).optional()
+    cover: z.custom(file => file instanceof File, 'Выберите обложку')
 });
 
 const {
@@ -81,6 +82,7 @@ const fileCoverUrl = ref<string | null>(null);
 const fileAudioUrl = ref<string | null>(null);
 
 const previewCover = ref<string | undefined>(undefined);
+const previewColor = ref<string | undefined>(undefined);
 
 
 onMounted(() => {
@@ -116,14 +118,32 @@ function onHandleCover(event: Event) {
     if (select) {
         cover.value = select;
         previewCover.value = URL.createObjectURL(select);
+        onExtractColors(previewCover.value);
     } else {
         cover.value = null;
+    }
+}
+
+async function onExtractColors(url: string) {
+    try {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+
+        const dominant = getColorSync(img);
+        if (dominant) {
+            previewColor.value = dominant.css('rgb');
+        }
+    } catch (e) {
+        console.error(e);
     }
 }
 
 function onClearCover() {
     cover.value = null;
     fileCoverUrl.value = null;
+
+    previewColor.value = undefined;
     if (previewCover.value) {
         URL.revokeObjectURL(previewCover.value);
     }
@@ -136,13 +156,13 @@ function onClearAudio() {
 
 async function onUploadFile(file: File, type: 'covers' | 'tracks') {
     try {
-        const { uploadUrl, fileKey } = (await client.get(`/api/stream/${type}/upload-link`, {
+        const { url, key } = (await client.get(`/api/stream/${type}/upload-link`, {
             params: {
-                fileName: file.name
+                filename: file.name
             }
         })).data;
 
-        const response = await fetch(uploadUrl, {
+        const response = await fetch(url, {
             method: 'PUT',
             body: file
         });
@@ -151,7 +171,7 @@ async function onUploadFile(file: File, type: 'covers' | 'tracks') {
             throw new Error('Не удалось загрузить файл в хранилище');
         }
 
-        return fileKey;
+        return key;
     } finally {
 
     }
@@ -191,12 +211,15 @@ function onClearSubmit() {
 const onSubmit = handleSubmit(async (values) => {
     try {
         const audioKey = await onUploadFile(values.audio, 'tracks');
+        const coverKey = await onUploadFile(values.cover, 'covers');
+
         const audioDuration = await getAudioDuration(values.audio);
 
         await trackService.create({
             title:      values.title,
 
             fileKey:    audioKey,
+            coverArt:   coverKey,
 
             durationMs: audioDuration,
 
@@ -241,7 +264,7 @@ async function onCreateMark() {
 <template>
     <PageView
         :show-arrows="false"
-        content-class="p-10 space-y-10"
+        content-class="p-5 space-y-5"
         title="Загрузить композицию"
     >
         <div class="space-y-10">
@@ -273,7 +296,9 @@ async function onCreateMark() {
                         <XIcon/>
                     </Button>
                 </Empty>
-                <Empty class="relative border border-dashed gap-2">
+                <Empty class="relative border border-dashed gap-2" :style="{
+                    ...{ 'background-color': previewColor ? `color-mix(in srgb, ${previewColor} 25%, transparent)` : undefined }
+                }">
                     <input
                         ref="fileCoverInput"
                         type="file"
@@ -291,8 +316,8 @@ async function onCreateMark() {
                             Выбрать
                         </Button>
                     </EmptyContent>
-                    <img v-if="cover" :src="previewCover" alt="" class="min-w-30 max-w-70 w-full rounded-lg aspect-square"/>
-                    <Button v-if="cover" variant="ghost" size="icon" class="absolute right-4 top-4" @click="onClearCover">
+                    <img v-if="cover" :src="previewCover" alt="" class="w-70 rounded-lg aspect-square"/>
+                    <Button v-if="cover" variant="link" size="icon" class="absolute right-4 top-4" @click="onClearCover">
                         <XIcon/>
                     </Button>
                 </Empty>

@@ -13,7 +13,14 @@
         "Read",
         "Write",
         "List",
+        "Delete",
         "Tagging"
+      ]
+    },
+    {
+      "name": "anonymous",
+      "actions": [
+        "Read:spotify-covers"
       ]
     }
   ]

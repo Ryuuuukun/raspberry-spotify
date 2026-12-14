@@ -44,12 +44,12 @@ export interface PlaylistCreate {
 }
 
 export interface PlaylistUpdate {
-    title:       string;
-    coverArt:    string;
-    description: string;
+    title?:       string;
+    coverArt?:    string;
+    description?: string;
 
-    visibility:  'public' | 'private' | 'unlisted';
+    visibility?:  'public' | 'private' | 'unlisted';
 
-    tagIds:      string[];
-    genreIds:    string[];
+    tagIds?:      string[];
+    genreIds?:    string[];
 }

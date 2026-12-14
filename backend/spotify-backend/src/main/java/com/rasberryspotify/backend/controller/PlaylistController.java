@@ -4,7 +4,7 @@ import com.rasberryspotify.core.provider.CurrentUserProvider;
 import com.rasberryspotify.core.dto.playlist.PlaylistCreateRequest;
 import com.rasberryspotify.core.dto.playlist.PlaylistResponse;
 import com.rasberryspotify.core.dto.playlist.PlaylistUpdateRequest;
-import com.rasberryspotify.core.services.PlaylistService;
+import com.rasberryspotify.backend.services.PlaylistService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
