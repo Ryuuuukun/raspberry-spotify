@@ -15,7 +15,7 @@ import {Button} from "@/components/ui/button/index.ts";
 import {Input} from "@/components/ui/input/index.ts";
 
 import UploadTracksTable from "@/components/view/app/upload/UploadTracksTable.vue";
-import UploadMarkSelect from "@/components/view/app/upload/UploadMarkSelect.vue";
+import SelectMarker from "@/components/view/app/SelectMarker.vue";
 
 import type {Tag} from "@/types/tag.ts";
 import type {Genre} from "@/types/genre.ts";
@@ -330,14 +330,14 @@ async function onCreateMark() {
                         placeholder="Название"
                     />
                     <FieldLabel>Теги</FieldLabel>
-                    <UploadMarkSelect
+                    <SelectMarker
                         v-model="selectedTags"
                         :data="tags"
                         placeholder="Выберите теги..."
                         @create="onOpenCreate('tag')"
                     />
                     <FieldLabel>Жанры</FieldLabel>
-                    <UploadMarkSelect
+                    <SelectMarker
                         v-model="selectedGenres"
                         :data="genres"
                         placeholder="Выберите жанры..."

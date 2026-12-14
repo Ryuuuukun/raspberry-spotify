@@ -14,13 +14,19 @@ import {useHome} from "@/composable/useHome.ts";
 import {useRouter} from "vue-router";
 import {onMounted, ref} from "vue";
 import {usePlayerStore} from "@/stores/player.ts";
+import Cover from "@/components/view/app/Cover.vue";
+import {cn} from "cn";
+import {useRotate} from "@/composable/useRotate.ts";
+import {useTemplateRefsList} from "@vueuse/core";
 
 const router = useRouter();
 
 const player = usePlayerStore();
 const home = useHome();
 const play = usePlay();
+const rotate = useRotate();
 
+const cover = ref<HTMLElement | null>(null);
 const canvas  = ref<HTMLCanvasElement | null>(null);
 const context = ref<CanvasRenderingContext2D | null>(null);
 
@@ -44,6 +50,9 @@ const Tabs = [
 const tab = ref(Tabs[0]);
 
 onMounted(() => {
+    if (!cover.value) return;
+    rotate.set(cover.value);
+
     if (!canvas.value) return;
     context.value = canvas.value.getContext('2d');
 
@@ -56,23 +65,7 @@ onMounted(() => {
 <template>
     <div class="@container relative flex flex-col w-full h-full">
         <canvas ref="canvas" class="absolute w-full h-full"/>
-        <div class="w-full h-16 flex items-center gap-1 px-4 sticky top-0 z-10 bg-linear-to-b from-black/50 to-transparent">
-            <Tooltip>
-                <TooltipTrigger>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        class="rounded-full opacity-50 hover:opacity-100 hover:bg-muted-foreground/30"
-                        @click="router.back()"
-                    >
-                        <ChevronLeft/>
-                    </Button>
-                </TooltipTrigger>
-                <TooltipContent align="start" side="bottom" class="bg-muted-foreground/30">
-                    <p class="text-accent-foreground">Вернуться обратно</p>
-                </TooltipContent>
-            </Tooltip>
-            <Separator orientation="vertical" class="max-h-6 border-l-2 mx-2 bg-gray-100/5"/>
+        <div class="w-full h-16 flex items-center gap-1 px-4 sticky top-0 z-10">
             <Tooltip>
                 <TooltipTrigger>
                     <Button
@@ -87,20 +80,6 @@ onMounted(() => {
                 </TooltipTrigger>
                 <TooltipContent side="bottom" class="bg-muted-foreground/30">
                     <p class="text-accent-foreground">Открыть библиотеку</p>
-                </TooltipContent>
-            </Tooltip>
-            <Tooltip>
-                <TooltipTrigger>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        class="rounded-full opacity-50 hover:opacity-100 hover:bg-muted-foreground/30"
-                    >
-                        <SearchIcon/>
-                    </Button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" class="bg-muted-foreground/30">
-                    <p class="text-accent-foreground">Поиск</p>
                 </TooltipContent>
             </Tooltip>
 
@@ -143,14 +122,19 @@ onMounted(() => {
         </div>
         <div class="relative w-full h-full">
             <TransitionSmooth>
-                <Empty v-if="!player.current" class="absolute left-[50%] top-[40%] translate-x-[-50%] translate-y-[-50%]">
-                    <EmptyMedia variant="icon" class="size-14 bg-muted-foreground/20">
-                        <EighthNoteIcon/>
-                    </EmptyMedia>
-                    <EmptyTitle>Ничего не проигрывается</EmptyTitle>
-                    <EmptyDescription>Включите что-нибудь из вашей медиатеки</EmptyDescription>
-                </Empty>
-                <Skeleton v-if="player.current" class="w-[30cqw] h-[30cqw] rounded-3xl absolute left-[50%] top-[40%] translate-x-[-50%] translate-y-[-50%]"/>
+                <div ref="cover"
+                    :class="cn(
+                        'w-[30cqw] absolute left-[50%] top-[40%] translate-x-[-50%] translate-y-[-50%]',
+                        (!player.current ? 'pointer-events-none' : '')
+                    )"
+                >
+                    <Cover
+                        :class="cn(
+                            'transition-scale duration-300 ease-in-out hover:scale-105 hover:shadow-2xl',
+                            (!player.current ? 'opacity-50 scale-95' : '')
+                        )"
+                    />
+                </div>
             </TransitionSmooth>
             <div class="absolute left-[50%] bottom-10 translate-x-[-50%] text-center">
                 <p class="text-2xl font-bold text-blue-100">{{ player.current?.title }}</p>

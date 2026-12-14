@@ -19,6 +19,7 @@ import {computed, onMounted, onUnmounted, ref} from "vue";
 import {usePlayerStore} from "@/stores/player.ts";
 import {useRouter} from "vue-router";
 import {useTrack} from "@/api/services/track.ts";
+import Cover from "@/components/view/app/Cover.vue";
 
 const tracks = useTrack();
 
@@ -93,12 +94,12 @@ function toFormatTime(seconds: number) {
             <div class="overflow-hidden">
                 <div class="w-full h-20 grid grid-cols-3 pt-2">
                     <div class="flex items-center gap-4 p-1">
-                        <Skeleton class="h-full aspect-square" />
+                        <Cover class="h-full"/>
                         <div>
                             <p v-if="player.current" class="text-md font-medium">
                                 {{ player.current.title }}
                             </p>
-                            <Skeleton v-else class="h-3 w-24 mb-2" />
+                            <Skeleton v-else class="h-3 w-24 mb-2 bg-muted"/>
 
                             <Button
                                 class="p-0 h-fit"
@@ -109,7 +110,7 @@ function toFormatTime(seconds: number) {
                                     {{ player.current.author.username }}
                                 </p>
                             </Button>
-                            <Skeleton v-else class="h-3 w-16" />
+                            <Skeleton v-else class="h-3 w-16 bg-muted"/>
                         </div>
                     </div>
                     <div class="flex flex-col">

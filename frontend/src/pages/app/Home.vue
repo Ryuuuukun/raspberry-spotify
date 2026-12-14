@@ -13,8 +13,8 @@ import Sidebar from "@/components/view/app/Sidebar.vue";
                         mode="out-in"
                         enter-active-class="transition-all duration-250 ease-out"
                         leave-active-class="transition-all duration-250 ease-in"
-                        enter-from-class="opacity-0 blur-md scale-105"
-                        leave-to-class="opacity-0 blur-md scale-95"
+                        enter-from-class="opacity-0 blur-md scale-95"
+                        leave-to-class="opacity-0 blur-md scale-105"
                     >
                         <component :is="Component" :key="$route.fullPath"/>
                     </Transition>

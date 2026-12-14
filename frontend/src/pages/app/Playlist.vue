@@ -1,14 +1,16 @@
-<script setup lang="ts" xmlns:Cover="http://www.w3.org/1999/html">
-import {PlusIcon, PenIcon, PlayIcon, ShuffleIcon, EyeOffIcon, SparklesIcon, ShareIcon, Clock8Icon, EllipsisIcon, CirclePlusIcon} from '@lucide/vue';
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table";
+<script setup lang="ts">
+import {PlayIcon, ShuffleIcon, ShareIcon, Clock8Icon, EllipsisIcon, CirclePlusIcon} from '@lucide/vue';
 import {DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem} from "@/components/ui/dropdown-menu";
+import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table";
 import {PageView} from '@/components/ui/page-view';
 import {Button} from "@/components/ui/button";
+import {Badge} from "@/components/ui/badge";
 
 import Avatar from "@/components/view/app/Avatar.vue";
 import Cover from "@/components/view/app/Cover.vue";
+import PlaylistUpdatePanel from "@/components/view/app/playlist/PlaylistUpdatePanel.vue";
 
-import type {Playlist, PlaylistUpdate} from "@/types/playlists.ts";
+import type {Playlist} from "@/types/playlists.ts";
 // import type {Track} from "@/types/track.ts";
 
 import {onMounted, ref, watch} from "vue";
@@ -17,6 +19,7 @@ import {cn} from "cn";
 import {usePlaylist} from "@/api/services/playlist.ts";
 import {usePlaylistCover} from "@/composable/usePlaylistCover.ts";
 import {useRotate} from "@/composable/useRotate.ts";
+
 
 const canvas = ref<HTMLCanvasElement | null>(null);
 const context = ref<CanvasRenderingContext2D | null>(null);
@@ -56,21 +59,6 @@ onMounted(async () => {
     playlistCover.set(canvas.value, context.value);
     playlistCover.launch();
 });
-
-async function onUpdatePlaylist(request: (playlist: Playlist) => PlaylistUpdate) {
-    if (playlist.value) {
-        try {
-            playlist.value = await playlistService.update(playlist.value.id, request(playlist.value));
-        } catch (e) {
-            console.error(e);
-        }
-    }
-}
-
-const onUpdateVisibility = () =>
-    onUpdatePlaylist(playlist => ({
-        visibility: playlist.visibility === 'public' ? 'private' : 'public',
-    }));
 </script>
 
 <template>
@@ -98,12 +86,23 @@ const onUpdateVisibility = () =>
                 />
             </div>
             <div class="space-y-5 z-1">
-                <p class="text-8xl font-black">{{ playlist?.title }}</p>
-                <div class="flex items-center gap-2">
+                <div class="space-y-2">
+                    <p class="text-8xl font-black">{{ playlist?.title }}</p>
+                    <p class="pl-1 text-muted-foreground">{{ playlist?.description }}</p>
+                </div>
+                <div class="flex items-center gap-2 pl-1">
                     <Avatar img-class="size-6"/>
                     <RouterLink :to="{ name: 'Profile' }">
                         <p class="font-bold text-foreground hover:underline">{{ playlist?.owner?.username }}</p>
                     </RouterLink>
+                    <template v-if="playlist?.genres.length > 0">
+                        &bull;
+                    </template>
+                    <div v-for="genre in playlist?.genres.slice(0, 3)">
+                        <Badge variant="secondary">
+                            {{ genre.name }}
+                        </Badge>
+                    </div>
                 </div>
             </div>
         </div>
@@ -116,35 +115,16 @@ const onUpdateVisibility = () =>
                 <Button variant="ghost" size="icon-lg" class="size-12 rounded-full">
                     <ShuffleIcon class="size-[40%]"/>
                 </Button>
-                <Button variant="ghost" size="icon-lg" class="size-12 rounded-full">
+                <Button variant="ghost" size="icon-lg" class="size-12 rounded-full" disabled>
+                    <CirclePlusIcon class="size-[40%]"/>
+                </Button>
+                <Button variant="ghost" size="icon-lg" class="size-12 rounded-full" disabled>
                     <ShareIcon class="size-[40%]"/>
                 </Button>
             </div>
 
-            <div class="flex gap-2 px-5">
-                <Button
-                    variant="secondary"
-                    :class="cn(
-                        'rounded-full',
-                        (playlist?.visibility === 'public' ? 'bg-blue-600 hover:bg-blue-700' : '')
-                    )"
-                    @click="onUpdateVisibility"
-                >
-                    <template v-if="playlist?.visibility === 'public'">
-                        <SparklesIcon/> Публичный
-                    </template>
-                    <template v-else>
-                        <EyeOffIcon/> Скрытый
-                    </template>
-                </Button>
-                <Button :disabled="!playlist" variant="secondary" class="rounded-full">
-                    <PlusIcon/>
-                    <p>Добавить</p>
-                </Button>
-                <Button :disabled="!playlist" variant="secondary" class="rounded-full">
-                    <PenIcon/>
-                    <p>Название и сведения</p>
-                </Button>
+            <div class="px-5" v-if="playlist">
+                <PlaylistUpdatePanel v-model="playlist"/>
             </div>
         </div>
 

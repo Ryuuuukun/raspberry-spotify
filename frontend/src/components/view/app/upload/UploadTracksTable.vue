@@ -39,7 +39,7 @@ import {Table, TableBody, TableRow, TableCell, TableHead, TableHeader} from "@/c
 import {Button} from "@/components/ui/button";
 import {Badge} from "@/components/ui/badge";
 
-import UploadMarkSelect from "@/components/view/app/upload/UploadMarkSelect.vue";
+import SelectMarker from "@/components/view/app/SelectMarker.vue";
 
 import type {Track, TrackUpdate} from "@/types/track.ts";
 import type {Pageable} from "@/types/page.ts";
@@ -265,7 +265,7 @@ async function onCreateMark() {
                             <p>{{ onFormatDate(track.updatedAt) }}</p>
                         </TableCell>
                         <TableCell class="max-w-40">
-                            <UploadMarkSelect
+                            <SelectMarker
                                 v-model="track.tags"
                                 :data="tags"
                                 placeholder="Выберите теги..."
@@ -274,7 +274,7 @@ async function onCreateMark() {
                             />
                         </TableCell>
                         <TableCell class="max-w-40">
-                            <UploadMarkSelect
+                            <SelectMarker
                                 v-model="track.genres"
                                 :data="genres"
                                 placeholder="Выберите жанры..."

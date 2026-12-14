@@ -66,8 +66,8 @@ watch(open, (value, prev) => {
                     {{ item.name }}
                 </ComboboxItem>
             </ComboboxGroup>
-            <ComboboxSeparator/>
             <ComboboxGroup>
+                <ComboboxSeparator/>
                 <Button variant="ghost" size="sm" class="w-full justify-start" @click.stop="$emit('create')">
                     <PlusIcon/>
                     Создать
