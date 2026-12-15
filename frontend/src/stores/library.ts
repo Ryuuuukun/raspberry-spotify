@@ -84,18 +84,19 @@ export const useLibraryStore = defineStore('library', () => {
     let subscription: StompSubscription | undefined = undefined;
 
     async function startSync() {
+        if (subscription) return;
         subscription = socket.subscribe('/user/queue/library', _ => {
-             if (synchronizing) {
-                 pending.value = true;
-             } else {
-                 if (timer) clearTimeout(timer);
-                 timer = setTimeout(() => {
-                     synchronize()
-                         .catch(error => {
-                             console.error('Library sync failed: ', error);
-                         });
-                 }, 120);
-             }
+            if (synchronizing.value) {
+                pending.value = true;
+            } else {
+                if (timer) clearTimeout(timer);
+                timer = setTimeout(() => {
+                    synchronize()
+                        .catch(error => {
+                            console.error('Library sync failed: ', error);
+                        });
+                    }, 120);
+            }
         });
     }
 

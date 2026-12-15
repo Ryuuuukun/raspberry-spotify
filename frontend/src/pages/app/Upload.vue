@@ -6,13 +6,13 @@ import {
     EmptyHeader,
     EmptyMedia,
     EmptyTitle
-} from "@/components/ui/empty/index.ts";
+} from "@/components/ui/empty";
 import {EighthNote, CircleDotIcon, XIcon} from '@lucide/vue';
-import {Field, FieldLabel, FieldLegend} from "@/components/ui/field/index.ts";
-import {Separator} from "@/components/ui/separator/index.ts";
-import {PageView} from "@/components/ui/page-view/index.js";
-import {Button} from "@/components/ui/button/index.ts";
-import {Input} from "@/components/ui/input/index.ts";
+import {Field, FieldLabel, FieldLegend} from "@/components/ui/field";
+import {Separator} from "@/components/ui/separator";
+import {PageView} from "@/components/ui/page-view";
+import {Button} from "@/components/ui/button";
+import {Input} from "@/components/ui/input";
 
 import UploadTracksTable from "@/components/view/app/upload/UploadTracksTable.vue";
 import SelectMarker from "@/components/view/app/SelectMarker.vue";
@@ -78,9 +78,6 @@ const [cover] = defineField('cover');
 const fileCoverInput = ref<HTMLInputElement | null>(null);
 const fileAudioInput = ref<HTMLInputElement | null>(null);
 
-const fileCoverUrl = ref<string | null>(null);
-const fileAudioUrl = ref<string | null>(null);
-
 const previewCover = ref<string | undefined>(undefined);
 const previewColor = ref<string | undefined>(undefined);
 
@@ -100,7 +97,6 @@ function onCoverPicker() { fileCoverInput.value?.click(); }
 function onHandleAudio(event: Event) {
     const select = (event.target as HTMLInputElement).files?.[0];
 
-    fileAudioUrl.value = null;
     if (select) {
         audio.value = select;
     } else {
@@ -111,7 +107,6 @@ function onHandleAudio(event: Event) {
 function onHandleCover(event: Event) {
     const select = (event.target as HTMLInputElement).files?.[0];
 
-    fileCoverUrl.value = null;
     if (previewCover.value) {
         URL.revokeObjectURL(previewCover.value);
     }
@@ -141,8 +136,6 @@ async function onExtractColors(url: string) {
 
 function onClearCover() {
     cover.value = null;
-    fileCoverUrl.value = null;
-
     previewColor.value = undefined;
     if (previewCover.value) {
         URL.revokeObjectURL(previewCover.value);
@@ -151,7 +144,6 @@ function onClearCover() {
 
 function onClearAudio() {
     audio.value = null;
-    fileAudioUrl.value = null;
 }
 
 async function onUploadFile(file: File, type: 'covers' | 'tracks') {

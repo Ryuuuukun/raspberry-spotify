@@ -1,25 +1,19 @@
 <script setup lang="ts">
-import {LibraryIcon, ChevronLeft, EllipsisIcon, UserRound, MicVocal, CircleDot, SearchIcon, EighthNoteIcon} from '@lucide/vue';
-import {Empty, EmptyDescription, EmptyMedia, EmptyTitle} from "@/components/ui/empty/index.ts";
-import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip/index.ts";
-import {Separator} from "@/components/ui/separator/index.ts";
-import {Skeleton} from "@/components/ui/skeleton/index.ts";
-import {Button} from "@/components/ui/button/index.ts";
+import {LibraryIcon, EllipsisIcon, UserRound, MicVocal, CircleDot} from '@lucide/vue';
+import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
+import {Separator} from "@/components/ui/separator";
+import {Button} from "@/components/ui/button";
 
 import TrackDropdown from "@/components/block/track/TrackDropdown.vue";
 import TransitionSmooth from "@/components/block/animate/TransitionSmooth.vue";
 
 import {usePlay} from "@/composable/usePlay.ts";
 import {useHome} from "@/composable/useHome.ts";
-import {useRouter} from "vue-router";
 import {onMounted, ref} from "vue";
 import {usePlayerStore} from "@/stores/player.ts";
 import Cover from "@/components/view/app/Cover.vue";
 import {cn} from "cn";
 import {useRotate} from "@/composable/useRotate.ts";
-import {useTemplateRefsList} from "@vueuse/core";
-
-const router = useRouter();
 
 const player = usePlayerStore();
 const home = useHome();
@@ -133,6 +127,7 @@ onMounted(() => {
                             'transition-scale duration-300 ease-in-out hover:scale-105 hover:shadow-2xl',
                             (!player.current ? 'opacity-50 scale-95' : '')
                         )"
+                        :src="player.current?.coverArt"
                     />
                 </div>
             </TransitionSmooth>

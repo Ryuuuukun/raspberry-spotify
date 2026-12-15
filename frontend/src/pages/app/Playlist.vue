@@ -95,7 +95,7 @@ onMounted(async () => {
                     <RouterLink :to="{ name: 'Profile' }">
                         <p class="font-bold text-foreground hover:underline">{{ playlist?.owner?.username }}</p>
                     </RouterLink>
-                    <template v-if="playlist?.genres.length > 0">
+                    <template v-if="playlist?.genres?.length !== 0">
                         &bull;
                     </template>
                     <div v-for="genre in playlist?.genres.slice(0, 3)">

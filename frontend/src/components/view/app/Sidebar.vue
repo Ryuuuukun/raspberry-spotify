@@ -18,12 +18,16 @@ import {useLibraryStore} from "@/stores/library.ts";
 import {useAuthStore} from "@/stores/auth.ts";
 import {onMounted} from "vue";
 import LibraryPlaylistContext from "@/components/view/app/library/LibraryPlaylistContext.vue";
+import {useRoute} from "vue-router";
 
 const library = useLibraryStore();
 const auth = useAuthStore();
 
+const route = useRoute();
+
 onMounted(() => {
     library.load();
+    library.startSync();
 });
 </script>
 
@@ -36,9 +40,7 @@ onMounted(() => {
                         src="https://i.pinimg.com/736x/45/37/58/4537588f7eeece9f96e083da85b98d1f.jpg"
                         img-class="size-10"
                         content-class="bg-muted text-primary font-medium"
-                    >
-                        <template #tooltip>{{ auth.user?.name }}</template>
-                    </Avatar>
+                    />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent side="right" align="start" class="w-50">
                     <DropdownMenuItem>
@@ -56,17 +58,31 @@ onMounted(() => {
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
-            <Button variant="ghost" size="icon-lg" class="rounded-full">
-                <SearchIcon/>
-            </Button>
+            <RouterLink :to="{ name: 'Search' }" custom v-slot="{ navigate }">
+                <Button
+                    :variant="route.name === 'Search' ? 'default' : 'ghost'"
+                    size="icon"
+                    class="rounded-full"
+                    @click="navigate"
+                >
+                    <SearchIcon/>
+                </Button>
+            </RouterLink>
             <LibraryCreateContext>
-                <Button variant="ghost" size="icon-lg" class="rounded-full">
+                <Button variant="ghost" size="icon" class="rounded-full">
                     <PlusIcon/>
                 </Button>
             </LibraryCreateContext>
-            <Button variant="ghost" size="icon-lg" class="rounded-full">
-                <LibraryIcon/>
-            </Button>
+            <RouterLink :to="{ name: 'Library' }" custom v-slot="{ navigate }">
+                <Button
+                    :variant="route.name === 'Library' ? 'default' : 'ghost'"
+                    size="icon"
+                    class="rounded-full"
+                    @click="navigate"
+                >
+                    <LibraryIcon/>
+                </Button>
+            </RouterLink>
         </div>
         <ScrollArea class="min-h-0 w-full flex-1 px-2" @update="library.more">
             <div class="flex flex-col pb-2">
