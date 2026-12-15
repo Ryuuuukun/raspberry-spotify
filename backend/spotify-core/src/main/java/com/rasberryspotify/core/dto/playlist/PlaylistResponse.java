@@ -22,8 +22,6 @@ public class PlaylistResponse {
     private String description;
     private String coverArt;
     private String visibility;
-    private Set<TagResponse> tags;
-    private Set<GenreResponse> genres;
 
     private Set<TagResponse> tags;
     private Set<GenreResponse> genres;
