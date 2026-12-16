@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ref, watchEffect } from 'vue';
-import { CircleDotIcon } from '@lucide/vue';
-import { cn } from 'cn';
-import client from "@/api/axios.ts";
+import {CircleDotIcon} from '@lucide/vue';
+
+import {ref, watchEffect} from 'vue';
+import {cn} from 'cn';
+
+import {client} from "@/api/axios.ts";
 
 const props = defineProps<{ src?: string }>();
 const activeSrc = ref<string>();

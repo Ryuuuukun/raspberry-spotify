@@ -23,7 +23,7 @@ import type {Genre} from "@/types/genre.ts";
 import {useTag} from "@/api/services/tag.ts";
 import {useGenre} from "@/api/services/genre.ts";
 import {useTrack} from "@/api/services/track.ts";
-import client from "@/api/axios.ts";
+import {client} from "@/api/axios.ts";
 
 import {toTypedSchema} from "@vee-validate/zod";
 import {onMounted, ref} from "vue";

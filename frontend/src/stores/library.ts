@@ -1,22 +1,23 @@
+import type {StompSubscription} from "@stomp/stompjs";
+import type {Playlist} from "@/types/playlists.ts";
+
 import {defineStore} from "pinia";
 import {computed, ref} from "vue";
-import client from "@/api/axios.ts";
-import type {StompSubscription} from "@stomp/stompjs";
+
+import {search} from "@/api/axios.ts";
 import {socket} from "@/api/websocket.ts";
-import type {Playlist} from "@/types/playlists.ts";
+import type {Pageable} from "@/types/page.ts";
 
 export const useLibraryStore = defineStore('library', () => {
     const pages = ref(new Map<number, Playlist[]>());
     const items = computed(() => Array.from(pages.value.values()).flat() as Playlist[]);
 
-    const pageable = ref({
-        page: 0,
-        size: 20,
+    const query = ref<string | null>(null);
+    const pageable = ref<Pageable & { total: number }>({
+        page:  0,
+        size:  20,
         total: 0,
-        sort: {
-            field: 'title',
-            order: 'asc'
-        }
+        sort:  ''
     });
 
     const state = ref({
@@ -34,11 +35,14 @@ export const useLibraryStore = defineStore('library', () => {
     ) {
         state.value.loading = true;
         try {
-            const { data } = await client.get('/api/playlists/owner', {
+            const { data } = await search.get('/api/search', {
                 params: {
+                    q: query.value,
+                    type: ''
+
                     page,
                     size,
-                    sort: `${pageable.value.sort.field},${pageable.value.sort.order}`
+                    sort: pageable.value.sort
                 }
             });
 
@@ -57,9 +61,8 @@ export const useLibraryStore = defineStore('library', () => {
         }
     }
 
-    async function changeSort(field: string, order: string) {
-        pageable.value.sort.field = field;
-        pageable.value.sort.order = order;
+    async function changeSort(sort: string) {
+        pageable.value.sort = sort;
         pageable.value.page = 0;
 
         clear();

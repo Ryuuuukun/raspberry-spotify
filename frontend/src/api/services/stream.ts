@@ -1,4 +1,4 @@
-import client from "@/api/axios.ts";
+import {client} from "@/api/axios.ts";
 
 export const API_STREAM_COVER_URL = '/api/stream/covers';
 export const API_STREAM_TRACK_URL = '/api/stream/tracks';

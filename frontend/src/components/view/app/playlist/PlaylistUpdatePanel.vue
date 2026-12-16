@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {EyeOffIcon, PenIcon, PlusIcon, SparklesIcon, SearchIcon, CirclePlusIcon, CheckIcon, XIcon} from "@lucide/vue";
+import {EyeOffIcon, PenIcon, PlusIcon, SparklesIcon, SearchIcon, CirclePlusIcon, XIcon} from "@lucide/vue";
 import {Drawer, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle} from "@/components/ui/drawer";
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from "@/components/ui/dialog";
 import {InputGroup, InputGroupAddon, InputGroupInput} from "@/components/ui/input-group";
@@ -8,6 +8,8 @@ import {ScrollArea} from "@/components/ui/scroll-area";
 import {Textarea} from "@/components/ui/textarea";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
+
+//CheckIcon
 
 import Cover from "@/components/view/app/Cover.vue";
 import SelectMarker from "@/components/view/app/SelectMarker.vue";
@@ -29,7 +31,7 @@ import type {Track} from "@/types/track.ts";
 import {useTrack} from "@/api/services/track.ts";
 import type {Pageable} from "@/types/page.ts";
 import {usePageable} from "@/composable/usePageable.ts";
-import client from "@/api/axios.ts";
+import {client} from "@/api/axios.ts";
 
 const tagService = useTag();
 const genreService = useGenre();

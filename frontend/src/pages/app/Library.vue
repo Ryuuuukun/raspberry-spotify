@@ -4,13 +4,14 @@ import {InputGroup, InputGroupAddon, InputGroupInput} from "@/components/ui/inpu
 import {PageView} from "@/components/ui/page-view";
 import {Button} from "@/components/ui/button";
 
-import {onMounted, ref, useTemplateRef, watch} from "vue";
-import {useLibraryStore} from "@/stores/library.ts";
 import LibraryPlaylistContext from "@/components/view/app/library/LibraryPlaylistContext.vue";
 import PlaylistCoverCard from "@/components/view/app/playlist/PlaylistCoverCard.vue";
 import PlaylistSplashCard from "@/components/view/app/playlist/PlaylistSplashCard.vue";
 import LibrarySelectContext from "@/components/view/app/library/LibrarySelectContext.vue";
 import PlaylistShortCard from "@/components/view/app/playlist/PlaylistShortCard.vue";
+
+import {onMounted, ref, useTemplateRef, watch} from "vue";
+import {useLibraryStore} from "@/stores/library.ts";
 
 const library = useLibraryStore();
 
@@ -32,11 +33,11 @@ const model = ref({
     view: ViewOptions.views[1]
 });
 watch(() => model.value.sort, async () => {
-    await library.changeSort(model.value.sort.value, model.value.order);
+    await library.changeSort(`${model.value.sort.value},${model.value.order}`);
 });
 
 watch(() => model.value.order, async () => {
-    await library.changeSort(model.value.sort.value, model.value.order);
+    await library.changeSort(`${model.value.sort.value},${model.value.order}`);
 });
 
 

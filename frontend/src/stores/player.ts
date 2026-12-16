@@ -5,7 +5,7 @@ import {Howl, Howler} from 'howler';
 import type {RepeatMode} from '@/types/player';
 import type {Track} from "@/types/track.ts";
 
-import client from "@/api/axios.ts";
+import {client} from "@/api/axios.ts";
 
 export const usePlayerStore = defineStore('player', () => {
     // State

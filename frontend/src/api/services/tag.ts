@@ -1,5 +1,5 @@
 import type {Tag, TagCreate} from "@/types/tag.ts";
-import client from "@/api/axios.ts";
+import {client} from "@/api/axios.ts";
 
 export const API_TAG_URL = '/api/tags';
 

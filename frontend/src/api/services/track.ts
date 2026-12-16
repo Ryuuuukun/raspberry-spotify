@@ -1,7 +1,7 @@
 import type {Track, TrackCreate, TrackUpdate} from "@/types/track.ts";
 import type {Pageable, Page} from "@/types/page.ts";
 
-import client from "@/api/axios.ts";
+import {client} from "@/api/axios.ts";
 
 export const API_TRACK_URL = '/api/tracks';
 
