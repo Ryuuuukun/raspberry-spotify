@@ -2,7 +2,7 @@ import type {StompSubscription} from "@stomp/stompjs";
 import type {Playlist} from "@/types/playlists.ts";
 
 import {defineStore} from "pinia";
-import {computed, ref} from "vue";
+import {computed, ref, watch} from "vue";
 
 import {search} from "@/api/axios.ts";
 import {socket} from "@/api/websocket.ts";
@@ -12,7 +12,12 @@ export const useLibraryStore = defineStore('library', () => {
     const pages = ref(new Map<number, Playlist[]>());
     const items = computed(() => Array.from(pages.value.values()).flat() as Playlist[]);
 
-    const query = ref<string | null>(null);
+    const query = ref<string>('');
+    watch(query, async () => {
+        clear();
+        await load();
+    });
+
     const pageable = ref<Pageable & { total: number }>({
         page:  0,
         size:  20,
@@ -35,19 +40,20 @@ export const useLibraryStore = defineStore('library', () => {
     ) {
         state.value.loading = true;
         try {
-            const { data } = await search.get('/api/search', {
+            const response = (await search.get('/api/search', {
                 params: {
                     q: query.value,
-                    type: ''
+                    type: 'PLAYLISTS',
+                    scope: 'OWN',
 
                     page,
                     size,
                     sort: pageable.value.sort
                 }
-            });
+            })).data.playlists;
 
-            pages.value.set(page, data.content);
-            pageable.value.total = data.page.totalPages;
+            pages.value.set(page, response.content);
+            pageable.value.total = response.page.totalPages;
         } catch (error) {
             throw error;
         } finally {
@@ -155,6 +161,7 @@ export const useLibraryStore = defineStore('library', () => {
     return {
         pages,
         items,
+        query,
 
         state,
         pageable,

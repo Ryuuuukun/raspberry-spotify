@@ -10,8 +10,8 @@ import {PlusIcon, SearchIcon, LibraryIcon, UserRoundIcon, CircleUserRoundIcon, S
 import {ScrollArea} from "@/components/ui/scroll-area";
 import {Button} from "@/components/ui/button";
 
-import LibraryCreateContext from "@/components/view/app/library/LibraryCreateContext.vue";
 import PlaylistCoverCard from "@/components/view/app/playlist/PlaylistCoverCard.vue";
+import CreateContext from "@/components/view/app/context/CreateContext.vue";
 import Avatar from "@/components/view/app/Avatar.vue";
 
 import {useLibraryStore} from "@/stores/library.ts";
@@ -19,6 +19,7 @@ import {useAuthStore} from "@/stores/auth.ts";
 import {onMounted} from "vue";
 import LibraryPlaylistContext from "@/components/view/app/library/LibraryPlaylistContext.vue";
 import {useRoute} from "vue-router";
+import {Tooltip, TooltipTrigger, TooltipContent} from "@/components/ui/tooltip";
 
 const library = useLibraryStore();
 const auth = useAuthStore();
@@ -37,18 +38,18 @@ onMounted(() => {
             <DropdownMenu>
                 <DropdownMenuTrigger>
                     <Avatar
-                        src="https://i.pinimg.com/736x/45/37/58/4537588f7eeece9f96e083da85b98d1f.jpg"
-                        img-class="size-10"
-                        content-class="bg-muted text-primary font-medium"
+                        class="size-12"
                     />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent side="right" align="start" class="w-50">
+                <DropdownMenuContent side="right" align="start" class="border-none w-50">
                     <DropdownMenuItem>
                         <UserRoundIcon/> Аккаунт
                     </DropdownMenuItem>
-                    <DropdownMenuItem>
-                        <CircleUserRoundIcon/> Профиль
-                    </DropdownMenuItem>
+                    <RouterLink :to="{ name: 'Profile', params: { id: '0' } }">
+                        <DropdownMenuItem>
+                            <CircleUserRoundIcon/> Профиль
+                        </DropdownMenuItem>
+                    </RouterLink>
                     <DropdownMenuItem>
                         <SettingsIcon/> Настройки
                     </DropdownMenuItem>
@@ -59,29 +60,55 @@ onMounted(() => {
                 </DropdownMenuContent>
             </DropdownMenu>
             <RouterLink :to="{ name: 'Search' }" custom v-slot="{ navigate }">
-                <Button
-                    :variant="route.name === 'Search' ? 'default' : 'ghost'"
-                    size="icon"
-                    class="rounded-full"
-                    @click="navigate"
-                >
-                    <SearchIcon/>
-                </Button>
+                <Tooltip>
+                    <TooltipTrigger>
+                        <Button
+                            :variant="route.name === 'Search' ? 'default' : 'ghost'"
+                            size="icon"
+                            class="rounded-full"
+                            @click="navigate"
+                        >
+                            <SearchIcon/>
+                        </Button>
+                        <TooltipContent side="right" class="text-foreground bg-muted-foreground/30 backdrop-blur-2xl shadow-2xl">
+                            Поиск
+                        </TooltipContent>
+                    </TooltipTrigger>
+                </Tooltip>
             </RouterLink>
-            <LibraryCreateContext>
-                <Button variant="ghost" size="icon" class="rounded-full">
-                    <PlusIcon/>
-                </Button>
-            </LibraryCreateContext>
+            <DropdownMenu>
+                <DropdownMenuTrigger>
+                    <Tooltip>
+                        <TooltipTrigger>
+                            <Button variant="ghost" size="icon" class="rounded-full">
+                                <PlusIcon/>
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="right" class="text-foreground bg-muted-foreground/30 backdrop-blur-2xl shadow-2xl">
+                            Новый плейлист/композиция
+                        </TooltipContent>
+                    </Tooltip>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent side="right" align="start" class="w-100 border-none">
+                    <CreateContext/>
+                </DropdownMenuContent>
+            </DropdownMenu>
             <RouterLink :to="{ name: 'Library' }" custom v-slot="{ navigate }">
-                <Button
-                    :variant="route.name === 'Library' ? 'default' : 'ghost'"
-                    size="icon"
-                    class="rounded-full"
-                    @click="navigate"
-                >
-                    <LibraryIcon/>
-                </Button>
+                <Tooltip>
+                    <TooltipTrigger>
+                        <Button
+                            :variant="route.name === 'Library' ? 'default' : 'ghost'"
+                            size="icon"
+                            class="rounded-full"
+                            @click="navigate"
+                        >
+                            <LibraryIcon/>
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="right" class="text-foreground bg-muted-foreground/30 backdrop-blur-2xl shadow-2xl">
+                        Моя медиатека
+                    </TooltipContent>
+                </Tooltip>
             </RouterLink>
         </div>
         <ScrollArea class="min-h-0 w-full flex-1 px-2" @update="library.more">

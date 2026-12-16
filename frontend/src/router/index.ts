@@ -29,8 +29,16 @@ const router = createRouter({
                     }
                 },
                 {
+                    path: 'track/:id',
+                    name: 'Track',
+                    component: () => import('@/pages/app/Track.vue'),
+                    meta: {
+                        requireAuth: true,
+                    }
+                },
+                {
                     path: 'upload',
-                    name: 'LoadTrack',
+                    name: 'Upload',
                     component: () => import('@/pages/app/Upload.vue'),
                     meta: {
                         requireAuth: true,

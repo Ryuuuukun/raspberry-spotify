@@ -34,13 +34,13 @@ export interface Playlist {
 
 export interface PlaylistCreate {
     title:       string;
-    coverArt:    string;
-    description: string;
+    coverArt?:    string;
+    description?: string;
 
     visibility:  'public' | 'private' | 'unlisted';
 
-    tagIds:      string[];
-    genreIds:    string[];
+    tagIds?:      string[];
+    genreIds?:    string[];
 }
 
 export interface PlaylistUpdate {
@@ -52,4 +52,8 @@ export interface PlaylistUpdate {
 
     tagIds?:      string[];
     genreIds?:    string[];
+}
+
+export interface PlaylistUpdateTracks {
+    tracks: string[];
 }

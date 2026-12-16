@@ -1,5 +1,6 @@
 package com.rasberryspotify.backend.controller;
 
+import com.rasberryspotify.core.dto.playlist.PlaylistTracksUpdateRequest;
 import com.rasberryspotify.core.provider.CurrentUserProvider;
 import com.rasberryspotify.core.dto.playlist.PlaylistCreateRequest;
 import com.rasberryspotify.core.dto.playlist.PlaylistResponse;
@@ -44,6 +45,18 @@ public class PlaylistController {
 
         playlistService.delete(id, userProvider.getCurrentUserId());
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/items/{id}")
+    public ResponseEntity<PlaylistResponse> addItems(@PathVariable UUID id, @RequestBody PlaylistTracksUpdateRequest request) {
+        return ResponseEntity.ok(playlistService
+                .addTracks(id, userProvider.getCurrentUserId(), request));
+    }
+
+    @DeleteMapping("/items/{id}")
+    public ResponseEntity<PlaylistResponse> deleteItems(@PathVariable UUID id, @RequestBody PlaylistTracksUpdateRequest request) {
+        return ResponseEntity.ok(playlistService
+                .removeTracks(id, userProvider.getCurrentUserId(), request));
     }
 
     @GetMapping("/{id}")

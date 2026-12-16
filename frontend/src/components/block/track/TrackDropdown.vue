@@ -15,7 +15,7 @@ import {InputGroup, InputGroupAddon, InputGroupInput} from "@/components/ui/inpu
 import {PlusIcon, LinkIcon, HeartIcon, SearchIcon} from '@lucide/vue';
 
 import {onMounted, ref} from "vue";
-import backendClient from "@/api/axios.js";
+import {client} from "@/api/axios.js";
 
 const playlists = ref([]);
 const page = ref(0);
@@ -33,7 +33,7 @@ onMounted(async () => {
 });
 
 async function onLoadPlaylists(page, size) {
-    const { data } = await backendClient.get('/api/playlists/owner', {
+    const { data } = await client.get('/api/playlists/owner', {
         params: {
             page,
             size

@@ -1,36 +1,56 @@
 <script setup lang="ts">
 import {UserRoundIcon} from '@lucide/vue';
 
-import {cn} from "cn";
+import {ref, watchEffect} from 'vue';
+import {cn} from 'cn';
 
-const props = withDefaults(defineProps<{
-    src?:          string,
-    imgClass?:     string;
-    contentClass?: string;
-}>(),
-    {
+import {client} from "@/api/axios.ts";
 
+const props = defineProps<{ src?: string }>();
+const activeSrc = ref<string>();
+
+const isUrl = (val: string) => /^(https?:\/\/|data:|blob:|\/|localhost:8333(\/|$))/.test(val);
+
+watchEffect(async () => {
+    const val = props.src?.trim();
+
+    if (!val) {
+        activeSrc.value = undefined;
+        return;
     }
-);
+
+    if (isUrl(val)) {
+        activeSrc.value = val;
+        return;
+    }
+
+    activeSrc.value = undefined;
+    try {
+        activeSrc.value = (await client.get('/api/stream/covers/link', {
+            params: {
+                key: val
+            }
+        })).data;
+    } catch {
+        activeSrc.value = undefined;
+    }
+});
 </script>
 
 <template>
-    <img v-if="!src"
-         :class="cn(
-                    'aspect-square rounded-full',
-                    // 'transition-shadow duration-300 hover:shadow-[0_0_30px_rgba(255,255,255,0.25)]',
-                    imgClass,
-                )"
-         src="https://i.pinimg.com/736x/45/37/58/4537588f7eeece9f96e083da85b98d1f.jpg"
-         alt=""
-    />
-    <div v-else
-         :class="cn(
-                    'aspect-square rounded-full bg-muted',
-                    'flex items-center justify-center',
-                    imgClass,
-                )"
+    <div
+        v-if="!activeSrc"
+        :class="cn('flex items-center justify-center bg-muted rounded-full aspect-square')"
     >
-        <UserRoundIcon class="size-[45%]"/>
+        <slot name="icon">
+            <UserRoundIcon class="size-[40%] opacity-40" />
+        </slot>
     </div>
+    <img
+        v-else
+        class="rounded-full aspect-square object-cover overflow-hidden"
+        :src="activeSrc"
+        alt=""
+        @error="activeSrc = undefined"
+    />
 </template>

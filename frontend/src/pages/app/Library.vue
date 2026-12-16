@@ -10,7 +10,7 @@ import PlaylistSplashCard from "@/components/view/app/playlist/PlaylistSplashCar
 import LibrarySelectContext from "@/components/view/app/library/LibrarySelectContext.vue";
 import PlaylistShortCard from "@/components/view/app/playlist/PlaylistShortCard.vue";
 
-import {onMounted, ref, useTemplateRef, watch} from "vue";
+import {computed, onMounted, ref, useTemplateRef, watch} from "vue";
 import {useLibraryStore} from "@/stores/library.ts";
 
 const library = useLibraryStore();
@@ -42,7 +42,7 @@ watch(() => model.value.order, async () => {
 
 
 const searching = ref(false);
-const search = ref('');
+const preview = computed(() => library.query.length > 10 ? library.query.slice(0, 10) + '...' : library.query);
 
 const searchRef = useTemplateRef('searchRef');
 
@@ -66,7 +66,7 @@ function onDisableSearch(event: any) {
 </script>
 
 <template>
-    <PageView>
+    <PageView @more="library.more">
         <template #header>
             <p class="text-xl font-bold">Моя медиатека</p>
         </template>
@@ -85,7 +85,7 @@ function onDisableSearch(event: any) {
                 @after-enter="onFocusSearch"
             >
                 <div v-if="searching" class="w-fit flex gap-2"
-                     @keydown.esc="onDisableSearch($event); search = '';"
+                     @keydown.esc="onDisableSearch($event); library.query = '';"
                      @keydown.enter="onDisableSearch"
                      @focusout="onDisableSearch"
                 >
@@ -93,7 +93,11 @@ function onDisableSearch(event: any) {
                         <InputGroupAddon>
                             <SearchIcon/>
                         </InputGroupAddon>
-                        <InputGroupInput ref="searchRef" placeholder="Поиск"/>
+                        <InputGroupInput
+                            v-model="library.query"
+                            ref="searchRef"
+                            placeholder="Поиск"
+                        />
                     </InputGroup>
                     <Button variant="secondary" size="icon" class="rounded-full" @click="searching = false">
                         <XIcon/>
@@ -101,12 +105,15 @@ function onDisableSearch(event: any) {
                 </div>
                 <div v-else class="w-fit flex gap-2">
                     <Button
-                        size="icon"
-                        variant="secondary"
+                        :size="preview ? 'default' : 'icon'"
+                        :variant="preview ? 'default' : 'secondary'"
                         class="rounded-full"
                         @click="searching = true"
                     >
-                        <SearchIcon/>
+                        <SearchIcon/> {{ preview }}
+                    </Button>
+                    <Button v-if="preview" size="icon" class="rounded-full" @click="library.query = ''">
+                        <XIcon/>
                     </Button>
                     <Button
                         variant="secondary"
@@ -118,21 +125,32 @@ function onDisableSearch(event: any) {
                 </div>
             </Transition>
         </div>
-        <div class="p-5"
-             :class="model.view.type === 'grid'
-              ? 'grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-1'
-              : 'flex flex-col'"
+        <TransitionGroup
+            tag="div"
+            appear
+            class="p-5 relative"
+            :class="model.view.type === 'grid' ? 'grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-1' : 'flex flex-col'"
+            move-class="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            enter-active-class="transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            enter-from-class="opacity-0 blur-[2px] scale-[0.97] translate-y-1"
+            enter-to-class="opacity-100 blur-none scale-100 translate-y-0"
+            leave-active-class="transition-all duration-150 ease-out absolute pointer-events-none"
+            leave-from-class="opacity-100 blur-none scale-100"
+            leave-to-class="opacity-0 blur-[2px] scale-[0.97]"
         >
-            <LibraryPlaylistContext
+            <div
                 v-for="item in library.items"
-                :item="item"
+                :key="item.id"
+                class="min-w-0 w-full"
             >
-                <RouterLink :to="{ name: 'Playlist', params: { id: item.id } }" >
-                    <PlaylistCoverCard  v-if="model.view.type === 'grid'"  :item="item"/>
-                    <PlaylistSplashCard v-if="model.view.type === 'list'"  :item="item"/>
-                    <PlaylistShortCard  v-if="model.view.type === 'short'" :item="item"/>
-                </RouterLink>
-            </LibraryPlaylistContext>
-        </div>
+                <LibraryPlaylistContext :item="item">
+                    <RouterLink :to="{ name: 'Playlist', params: { id: item.id } }">
+                        <PlaylistCoverCard  v-if="model.view.type === 'grid'"       :item="item"/>
+                        <PlaylistSplashCard v-else-if="model.view.type === 'list'"  :item="item"/>
+                        <PlaylistShortCard  v-else-if="model.view.type === 'short'" :item="item"/>
+                    </RouterLink>
+                </LibraryPlaylistContext>
+            </div>
+        </TransitionGroup>
     </PageView>
 </template>

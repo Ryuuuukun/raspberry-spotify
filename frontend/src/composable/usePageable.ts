@@ -1,9 +1,10 @@
-import type {Page, Pageable} from "@/types/page.ts";
-import {ref, shallowRef} from "vue";
+import type { Page, Pageable } from "@/types/page.ts";
+import { ref, shallowRef, triggerRef } from "vue";
 
 export function usePageable<T>(fetch: (pageable: Pageable) => Promise<Page<T>>) {
-    const loading = ref<boolean>(false);
+    const loading = ref(false);
     const items = shallowRef<T[]>([]);
+
     const pageable = ref<Pageable & { total: number }>({
         page: 0,
         size: 20,
@@ -11,18 +12,47 @@ export function usePageable<T>(fetch: (pageable: Pageable) => Promise<Page<T>>) 
         sort: ''
     });
 
-    async function more() {
-        if (!loading.value && (pageable.value.page < pageable.value.total || pageable.value.total === -1)) {
-            loading.value = true;
-            try {
-                const { content, page } = await fetch(pageable.value);
-                items.value.push(...content);
-                pageable.value.page++;
-                pageable.value.total = page.totalPages;
-            } finally {
-                loading.value = false;
-            }
+    async function refresh() {
+        pageable.value.page = 0;
+        pageable.value.total = -1;
+
+        const response = await load();
+        if (!response) return;
+
+        items.value = response.content;
+
+        pageable.value.page = response.page.number + 1;
+        pageable.value.total = response.page.totalPages;
+    }
+
+    async function load() {
+        if (loading.value) return;
+
+        loading.value = true;
+
+        try {
+            return await fetch(pageable.value);
+        } catch (e) {
+            console.error(e);
+        } finally {
+            loading.value = false;
         }
+    }
+
+    async function more() {
+        if (
+            pageable.value.total !== -1 &&
+            pageable.value.page >= pageable.value.total
+        ) return;
+
+        const response = await load();
+        if (!response) return;
+
+        items.value.push(...response.content);
+        triggerRef(items);
+
+        pageable.value.page = response.page.number + 1;
+        pageable.value.total = response.page.totalPages;
     }
 
     return {
@@ -31,6 +61,7 @@ export function usePageable<T>(fetch: (pageable: Pageable) => Promise<Page<T>>) 
 
         items,
 
+        refresh,
         more
-    }
+    };
 }

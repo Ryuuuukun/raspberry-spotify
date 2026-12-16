@@ -9,7 +9,7 @@ import {client} from "@/api/axios.ts";
 const props = defineProps<{ src?: string }>();
 const activeSrc = ref<string>();
 
-const isUrl = (val: string) => /^(https?:\/\/|data:|blob:|\/)/.test(val);
+const isUrl = (val: string) => /^(https?:\/\/|data:|blob:|\/|localhost:8333(\/|$))/.test(val);
 
 watchEffect(async () => {
     const val = props.src?.trim();

@@ -1,23 +1,21 @@
 <script setup lang="ts">
-import {EyeOffIcon, PenIcon, PlusIcon, SparklesIcon, SearchIcon, CirclePlusIcon, XIcon} from "@lucide/vue";
+import {EyeOffIcon, PenIcon, PlusIcon, SparklesIcon, XIcon} from "@lucide/vue";
 import {Drawer, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle} from "@/components/ui/drawer";
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from "@/components/ui/dialog";
-import {InputGroup, InputGroupAddon, InputGroupInput} from "@/components/ui/input-group";
 import {Field, FieldGroup, FieldLabel} from "@/components/ui/field";
-import {ScrollArea} from "@/components/ui/scroll-area";
 import {Textarea} from "@/components/ui/textarea";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 
-//CheckIcon
-
 import Cover from "@/components/view/app/Cover.vue";
 import SelectMarker from "@/components/view/app/SelectMarker.vue";
+import AddingTracksContext from "@/components/view/app/context/AddingTracksContext.vue";
 
 import type {Tag} from "@/types/tag.ts";
 import type {Genre} from "@/types/genre.ts";
 import type {Playlist} from "@/types/playlists.ts";
 
+import {client} from "@/api/axios.ts";
 import {useTag} from "@/api/services/tag.ts";
 import {useGenre} from "@/api/services/genre.ts";
 import {usePlaylist} from "@/api/services/playlist.ts";
@@ -27,15 +25,9 @@ import {cn} from "cn";
 import {useForm} from "vee-validate";
 import {onMounted, ref, watch} from "vue";
 import {toTypedSchema} from "@vee-validate/zod";
-import type {Track} from "@/types/track.ts";
-import {useTrack} from "@/api/services/track.ts";
-import type {Pageable} from "@/types/page.ts";
-import {usePageable} from "@/composable/usePageable.ts";
-import {client} from "@/api/axios.ts";
 
 const tagService = useTag();
 const genreService = useGenre();
-const trackService = useTrack();
 const playlistService = usePlaylist();
 
 const tags = ref<Tag[]>([]);
@@ -86,19 +78,7 @@ watch(updating, value => {
     }
 });
 
-const AddingTypes = [
-    {
-        label: 'Мои композиции',
-        value: 'tracks-my',
-        fetch: async (pageable: Pageable) =>
-            (await trackService.my(pageable))
-    }
-];
-const addingType = ref(AddingTypes[0]);
-const tracks = usePageable<Track>(addingType.value.fetch);
-
 onMounted(async () => {
-    await tracks.more();
     tags.value = await tagService.all();
     genres.value = await genreService.all();
 });
@@ -208,7 +188,7 @@ function onClearCover() {
         </Button>
 
         <Dialog v-model:open="updating">
-            <DialogContent class="w-full max-w-xl sm:max-w-2xl">
+            <DialogContent class="rounded-3xl w-full max-w-xl sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>Изменение сведений</DialogTitle>
                 </DialogHeader>
@@ -290,53 +270,10 @@ function onClearCover() {
                 <DrawerHeader>
                     <DrawerTitle class="text-lg">Добавление композиций</DrawerTitle>
                 </DrawerHeader>
-
-                <div class="flex flex-col flex-1 min-h-0 w-full space-y-3">
-                    <div class="px-5">
-                        <InputGroup class="rounded-full">
-                            <InputGroupAddon>
-                                <SearchIcon/>
-                            </InputGroupAddon>
-                            <InputGroupInput placeholder="Поиск"/>
-                        </InputGroup>
-                    </div>
-
-                    <div class="flex gap-2 mx-5">
-                        <template v-for="type in AddingTypes" :key="type.value">
-                            <Button :variant="type.value === addingType.value ? 'default' : 'secondary'" class="rounded-full">
-                                {{ type.label }}
-                            </Button>
-                        </template>
-                    </div>
-
-                    <ScrollArea class="w-full flex-1 min-h-0" @update="tracks.more">
-                        <div class="px-2">
-                            <div
-                                v-for="track in tracks.items.value"
-                                :key="track.id"
-                                :class="cn(
-                                    'group flex items-center gap-3 p-2',
-                                    'rounded-md hover:bg-muted/50'
-                                )"
-                            >
-                                <Cover class="size-12 shrink-0 rounded-sm"/>
-                                <div class="w-full">
-                                    <p class="truncate">{{ track.title }}</p>
-                                    <p class="text-sm text-muted-foreground truncate">{{ track.author.username }}</p>
-                                </div>
-                                <div class="opacity-0 group-hover:opacity-100">
-                                    <Button variant="ghost" size="icon-sm" class="rounded-full">
-                                        <CirclePlusIcon/>
-                                    </Button>
-    <!--                                <Button variant="default" size="icon-sm" class="rounded-full">-->
-    <!--                                    <CheckIcon/>-->
-    <!--                                </Button>-->
-                                </div>
-                            </div>
-                        </div>
-                    </ScrollArea>
-                </div>
-
+                <AddingTracksContext
+                    v-model="model"
+                    class="min-h-0"
+                />
                 <DrawerFooter class="shrink-0">
                     <Button variant="secondary" class="bg-blue-600 hover:bg-blue-700" @click="adding = false">
                         Готово
