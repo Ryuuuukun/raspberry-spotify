@@ -18,4 +18,5 @@ public class UserResponse {
     private String bio;
     private Boolean isPrivate;
     private OffsetDateTime createdAt;
+    private Boolean isActive;
 }

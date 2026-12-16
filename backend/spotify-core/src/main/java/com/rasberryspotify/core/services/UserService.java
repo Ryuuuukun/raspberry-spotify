@@ -6,6 +6,8 @@ import com.rasberryspotify.core.exception.NotFoundException;
 import com.rasberryspotify.core.map.UserMapper;
 import com.rasberryspotify.core.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,5 +65,18 @@ public class UserService {
         return userRepository.findById(id)
                 .map(userMaper::toResponse)
                 .orElseThrow(() -> new NotFoundException("User not found: " + id));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<UserResponse> getAll(Pageable pageable) {
+        return userRepository.findAll(pageable).map(userMaper::toResponse);
+    }
+
+    @Transactional
+    public UserResponse setActive(UUID userId, boolean active) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("User not found: " + userId));
+        user.setIsActive(active);
+        return userMaper.toResponse(userRepository.save(user));
     }
 }
