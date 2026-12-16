@@ -18,6 +18,7 @@ import com.rasberryspotify.core.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,7 +36,6 @@ public class PlaylistService {
     private final TagRepository tagRepository;
 
     private final DeliveryEventPublisher eventPublisher;
-    private final CurrentUserProvider currentUserProvider;
 
     private final PlaylistMapper playlistMapper;
 
@@ -46,7 +46,7 @@ public class PlaylistService {
         var playlist = Playlist.builder()
                 .title(request.getTitle())
                 .description(request.getDescription())
-                .visibility(request.getVisibility())
+                .visibility(request.getVisibility() != null ? request.getVisibility() : "public")
                 .owner(owner)
                 .genres(request.getGenreIds() == null ? Set.of()
                         : new HashSet<>(genreRepository.findAllById(request.getGenreIds())))
@@ -54,61 +54,67 @@ public class PlaylistService {
                         : new HashSet<>(tagRepository.findAllById(request.getTagIds())))
                 .build();
 
+        var saved = playlistRepository.save(playlist);
         eventPublisher.publish(
                 DeliveryEventTarget.user(
-                        currentUserProvider.getCurrentKeycloakId().toString(),
+                        owner.getKeycloakId().toString(),
                         "/queue/library"
                 ),
                 DeliveryEvent.builder()
                         .type(DeliveryEvent.Type.LIBRARY_UPDATE).build()
         );
 
-        return playlistMapper.toResponse(playlistRepository.save(playlist));
+        return playlistMapper.toResponse(saved);
     }
 
     @Transactional
-    public PlaylistResponse update(UUID playlistId, UUID currentUserId, PlaylistUpdateRequest request) {
+    public PlaylistResponse update(UUID playlistId, UUID currentUserId, boolean isAdmin, PlaylistUpdateRequest request) {
         var playlist = playlistRepository.findById(playlistId)
                 .orElseThrow(() -> new NotFoundException("Playlist was not found."));
-        playlistMapper.updatePlaylistFromRequest(request, playlist);
-        eventPublisher.publish(
-                DeliveryEventTarget.user(
-                        currentUserProvider.getCurrentKeycloakId().toString(),
-                        "/queue/library"
-                ),
-                DeliveryEvent.builder()
-                        .type(DeliveryEvent.Type.LIBRARY_UPDATE).build()
-        );
 
-        if (!playlist.getOwner().getId().equals(currentUserId)) {
+        boolean isOwner = playlist.getOwner().getId().equals(currentUserId);
+
+        if (!isOwner && !isAdmin) {
             throw new AccessDeniedException("Only the owner can update this playlist");
         }
 
         if (request.getGenreIds() != null) {
             playlist.setGenres(new HashSet<>(genreRepository.findAllById(request.getGenreIds())));
         }
-
         if (request.getTagIds() != null) {
             playlist.setTags(new HashSet<>(tagRepository.findAllById(request.getTagIds())));
         }
 
         playlistMapper.updatePlaylistFromRequest(request, playlist);
-        return playlistMapper.toResponse(playlistRepository.save(playlist));
+        var saved = playlistRepository.save(playlist);
+
+        eventPublisher.publish(
+                DeliveryEventTarget.user(
+                        saved.getOwner().getKeycloakId().toString(),
+                        "/queue/library"
+                ),
+                DeliveryEvent.builder()
+                        .type(DeliveryEvent.Type.LIBRARY_UPDATE).build()
+        );
+
+        return playlistMapper.toResponse(saved);
     }
 
     @Transactional
-    public void delete(UUID playlistId, UUID currentUserId) {
-        var playlist = playlistRepository.findById(playlistId)
+    public void delete(UUID playlistId, UUID currentUserId, boolean isAdmin) {
+        Playlist playlist = playlistRepository.findById(playlistId)
                         .orElseThrow(() -> new NotFoundException("Playlist was not found."));
 
-        if (!playlist.getOwner().getId().equals(currentUserId)) {
+        boolean isOwner = playlist.getOwner().getId().equals(currentUserId);
+
+        if (!isOwner && !isAdmin) {
             throw new AccessDeniedException("Only the owner can delete this playlist");
         }
 
         playlistRepository.delete(playlist);
         eventPublisher.publish(
                 DeliveryEventTarget.user(
-                        currentUserProvider.getCurrentKeycloakId().toString(),
+                        playlist.getOwner().getKeycloakId().toString(),
                         "/queue/library"
                 ),
                 DeliveryEvent.builder()
@@ -117,10 +123,18 @@ public class PlaylistService {
     }
 
     @Transactional(readOnly = true)
-    public PlaylistResponse getById(UUID playlistId) {
-        return playlistRepository.findById(playlistId)
-                .map(playlistMapper::toResponse)
-                .orElseThrow(() -> new NotFoundException("Playlist was not found"));
+    public PlaylistResponse getById(UUID playlistId, UUID currentUserId, boolean isAdmin) {
+        Playlist playlist = playlistRepository.findById(playlistId)
+                .orElseThrow(() -> new NotFoundException("Playlist was not found."));
+
+        boolean isOwner = playlist.getOwner().getId().equals(currentUserId);
+        boolean isPublic = "public".equals(playlist.getVisibility());
+
+        if (!isPublic && !isOwner && !isAdmin) {
+            throw new AccessDeniedException("This playlist is private.");
+        }
+
+        return playlistMapper.toResponse(playlist);
     }
 
     @Transactional(readOnly = true)
@@ -135,8 +149,18 @@ public class PlaylistService {
     }
 
     @Transactional(readOnly = true)
-    public Page<PlaylistResponse> getAll(Pageable pageable) {
-        return playlistRepository.findAll(pageable)
+    public Page<PlaylistResponse> getAll(Pageable pageable, UUID currentUserId, boolean isAdmin) {
+        if (isAdmin) {
+            return playlistRepository.findAll(pageable)
+                    .map(playlistMapper::toResponse);
+        }
+
+        Specification<Playlist> spec = (root, query, cb) -> cb.or(
+                cb.equal(root.get("visibility"), "public"),
+                cb.equal(root.get("owner").get("id"), currentUserId)
+        );
+
+        return playlistRepository.findAll(spec, pageable)
                 .map(playlistMapper::toResponse);
     }
 }

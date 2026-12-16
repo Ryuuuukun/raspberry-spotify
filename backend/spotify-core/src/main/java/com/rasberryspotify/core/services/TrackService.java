@@ -61,13 +61,15 @@ public class TrackService {
     }
 
     @Transactional(readOnly = true)
-    public TrackResponse getById(UUID trackId, UUID currentUserId) {
+    public TrackResponse getById(UUID trackId, UUID currentUserId, boolean isAdmin) {
         Track track = trackRepository.findById(trackId)
                 .orElseThrow(() -> new NotFoundException("Track not found: " + trackId));
 
+        boolean isOwner = track.getUploadedBy() != null
+                && track.getUploadedBy().getId().equals(currentUserId);
+
         if (!Boolean.TRUE.equals(track.getIsPublic())
-                && (track.getUploadedBy() == null
-                || !track.getUploadedBy().getId().equals(currentUserId))) {
+                && !isOwner && !isAdmin) {
             throw new AccessDeniedException("This track is private");
         }
 
@@ -75,12 +77,14 @@ public class TrackService {
     }
 
     @Transactional
-    public TrackResponse update(UUID trackId, UUID currentUserId, TrackUpdateRequest request) {
+    public TrackResponse update(UUID trackId, UUID currentUserId, boolean isAdmin, TrackUpdateRequest request) {
         Track track = trackRepository.findById(trackId)
                 .orElseThrow(() -> new NotFoundException("Track not found: " + trackId));
 
-        if (track.getUploadedBy() == null
-                || !track.getUploadedBy().getId().equals(currentUserId)) {
+        boolean isOwner = track.getUploadedBy() != null
+                && track.getUploadedBy().getId().equals(currentUserId);
+
+        if (!isOwner && !isAdmin) {
             throw new AccessDeniedException("Only the owner can update this track");
         }
 
@@ -110,12 +114,14 @@ public class TrackService {
     }
 
     @Transactional
-    public void delete(UUID trackId, UUID currentUserId) {
+    public void delete(UUID trackId, UUID currentUserId, boolean isAdmin) {
         Track track = trackRepository.findById(trackId)
                 .orElseThrow(() -> new NotFoundException("Track not found: " + trackId));
 
-        if (track.getUploadedBy() == null
-                || !track.getUploadedBy().getId().equals(currentUserId)) {
+        boolean isOwner = track.getUploadedBy() != null
+                && track.getUploadedBy().getId().equals(currentUserId);
+
+        if (!isOwner && !isAdmin) {
             throw new AccessDeniedException("Only the owner can delete this track");
         }
 

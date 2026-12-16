@@ -1,9 +1,8 @@
 package com.rasberryspotify.backend.controller;
 
-import com.rasberryspotify.core.dto.genre.GenreResponse;
 import com.rasberryspotify.core.dto.tag.TagResponse;
 import com.rasberryspotify.core.entities.Tag;
-import com.rasberryspotify.core.repositories.GenreRepository;
+import com.rasberryspotify.core.exception.NotFoundException;
 import com.rasberryspotify.core.repositories.TagRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -15,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import com.rasberryspotify.core.exception.ConflictException;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/tags")
@@ -37,6 +37,15 @@ public class TagController {
         var saved = tagRepository.save(Tag.builder().name(req.name()).build());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(new TagResponse(saved.getId(), saved.getName()));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        if (!tagRepository.existsById(id)) {
+            throw new NotFoundException("Tag not found: " + id);
+        }
+        tagRepository.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 
     public record TagCreateRequest(
