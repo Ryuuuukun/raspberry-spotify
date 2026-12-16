@@ -1,6 +1,8 @@
 package com.rasberryspotify.search.controller;
 
 import com.rasberryspotify.core.dto.search.SearchResponse;
+import com.rasberryspotify.core.dto.search.SearchScope;
+import com.rasberryspotify.core.dto.search.SearchType;
 import com.rasberryspotify.core.provider.CurrentUserProvider;
 import com.rasberryspotify.search.service.SearchService;
 import lombok.RequiredArgsConstructor;
@@ -21,13 +23,15 @@ public class SearchController {
     @GetMapping
     public ResponseEntity<SearchResponse> search(
             @RequestParam(required = false) String q,
-            @RequestParam(defaultValue = "ALL") SearchService.SearchType type,
+            @RequestParam(defaultValue = "ALL") SearchType type,
+            @RequestParam(defaultValue = "ALL") SearchScope scope,
             Pageable pageable
     ) {
         return ResponseEntity.ok(searchService.search(
                 userProvider.getCurrentUserId(),
                 q,
                 type,
+                scope,
                 pageable
         ));
     }
