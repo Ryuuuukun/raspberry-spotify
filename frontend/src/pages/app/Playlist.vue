@@ -6,10 +6,11 @@ import {PageView} from '@/components/ui/page-view';
 import {Button} from "@/components/ui/button";
 import {Badge} from "@/components/ui/badge";
 
+import AddingPlaylistsContext from "@/components/view/app/context/AddingPlaylistsContext.vue";
+import PlaylistUpdatePanel from "@/components/view/app/playlist/PlaylistUpdatePanel.vue";
+import Rotate from "@/components/view/app/effect/Rotate.vue";
 import Avatar from "@/components/view/app/Avatar.vue";
 import Cover from "@/components/view/app/Cover.vue";
-import Rotate from "@/components/view/app/effect/Rotate.vue";
-import PlaylistUpdatePanel from "@/components/view/app/playlist/PlaylistUpdatePanel.vue";
 
 import type {Playlist} from "@/types/playlists.ts";
 import type {Track} from "@/types/track.ts";
@@ -19,7 +20,6 @@ import {useRoute} from "vue-router";
 import {cn} from "cn";
 import {usePlaylist} from "@/api/services/playlist.ts";
 import {usePlaylistCover} from "@/composable/usePlaylistCover.ts";
-import AddingPlaylistsContext from "@/components/view/app/context/AddingPlaylistsContext.vue";
 
 const canvas = ref<HTMLCanvasElement | null>(null);
 const context = ref<CanvasRenderingContext2D | null>(null);
@@ -56,7 +56,7 @@ onMounted(async () => {
 </script>
 
 <template>
-    <PageView :show-arrows="false" :title="playlist?.title">
+     <PageView :show-arrows="false" :title="playlist?.title">
         <template #header>
             <Button size="icon-lg" class="rounded-full">
                 <PlayIcon class="fill-black"/>

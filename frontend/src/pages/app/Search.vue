@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import {SearchIcon, XIcon, CirclePlusIcon, EllipsisIcon} from '@lucide/vue';
+import {SearchIcon, XIcon, CirclePlusIcon, EllipsisIcon, PlayIcon} from '@lucide/vue';
 import {InputGroup, InputGroupAddon, InputGroupInput} from "@/components/ui/input-group";
 import {PageView} from "@/components/ui/page-view";
 import {Button} from "@/components/ui/button";
+import {Badge} from "@/components/ui/badge";
 
 import Cover from "@/components/view/app/Cover.vue";
+import AnimateGroup from "@/components/view/app/effect/AnimateGroup.vue";
 
 import {usePageable} from "@/composable/usePageable.ts";
 import {search} from "@/api/axios.ts";
@@ -14,7 +16,7 @@ import {cn} from "cn";
 
 import type {Playlist} from "@/types/playlists.ts";
 import type {Track} from "@/types/track.ts";
-import {Badge} from "@/components/ui/badge";
+import type {Page} from "@/types/page.ts";
 
 type SearchItem = { type: 'track', value: Track } | { type: 'playlist', value: Playlist };
 
@@ -22,59 +24,84 @@ const query = ref('');
 const type  = ref<'ALL' | 'TRACKS' | 'PLAYLISTS'>('ALL');
 const scope = ref<'OWN' | 'ALL'>('ALL');
 
-watch(scope, () => finds.refresh());
-watch(query, () => finds.refresh());
+watch(() => query.value, async () => await finds.refresh());
+watch(() => scope.value, async () => await finds.refresh());
 
 const searching = ref(false);
 const searchRef = useTemplateRef('searchRef');
 
 const preview = computed(() => query.value.length > 10 ? query.value.slice(0, 10) + '...' : query.value);
 
-const finds = usePageable<SearchItem>(async pageable => {
-    const response = (await search.get('/api/search', {
-        params: {
-            q: query.value,
-            type: 'ALL',
-            scope: scope.value,
+const finds = usePageable<SearchItem>(
+    async p => {
+        const { playlists: pagePlaylists, tracks: pageTracks } = (await search.get('/api/search', {
+            params: {
+                q: query.value,
+                type: 'ALL',
+                scope: scope.value,
 
-            page: pageable.page,
-            size: pageable.size,
-            sort: 'createdAt,desc'
+                page: p.page,
+                size: p.size,
+                sort: p.sort
+            }
+        })).data;
+
+        const playlists = pagePlaylists.content;
+        const tracks = pageTracks.content;
+        const result: SearchItem[] = [];
+
+        let i = 0;
+        let j = 0;
+
+        while (i < playlists.length && j < tracks.length) {
+            const rem1 = playlists.length - i;
+            const rem2 = tracks.length - j;
+
+            if (Math.random() < rem1 / (rem1 + rem2)) {
+                result.push({ type: 'playlist', value: playlists[i++] });
+            } else {
+                result.push({ type: 'track', value: tracks[j++] });
+            }
         }
-    })).data;
 
-    const { content: TracksContent, page: TracksPage } = response.tracks;
-    const { content: PlaylistsContent, page: PlaylistsPage } = response.playlists;
+        while (i < playlists.length) result.push({ type: 'playlist', value: playlists[i++] });
+        while (j < tracks.length) result.push({ type: 'track', value: tracks[j++] });
 
-    return {
-        content: [
-            ...TracksContent.map((e: Track) => ({ type: 'track', value: e as Track })),
-            ...PlaylistsContent.map((e: Playlist) => ({ type: 'playlist', value: e as Playlist }))
-        ],
-        page: {
-            size:          pageable.size,
-            number:        TracksPage.number,
-            totalElements: TracksPage.totalElements + PlaylistsPage.totalElements,
-            totalPages:    Math.max(TracksPage.totalPages, PlaylistsPage.totalPages)
-        }
-    };
-});
+        return {
+            content: result,
+            page: {
+                size:          pagePlaylists.page.size + pagePlaylists.page.size,
+                number:        pageTracks.page.number,
+                totalElements: pageTracks.page.totalElements + pagePlaylists.page.totalElements,
+                totalPages:    Math.max(pageTracks.page.totalPages, pagePlaylists.page.totalPages)
+            }
+        } as Page<SearchItem>
+    },
+    {
+        page: 0,
+        size: 20,
+        sort: 'updatedAt,desc'
+    }
+);
 
 const items = ref<SearchItem[]>([]);
 
-watch([type, () => finds.items.value], () => {
-    if (type.value === 'ALL') {
-        items.value = [...finds.items.value];
-    } else if (type.value === 'TRACKS') {
-        items.value = finds.items.value.filter(e => e.type === 'track');
-    } else {
-        items.value = finds.items.value.filter(e => e.type === 'playlist');
+watch(() =>
+    [finds.items.value, type.value],
+    () => {
+        if (type.value === 'ALL') {
+            items.value = finds.items.value;
+        } else {
+            items.value = finds.items.value.filter(e =>
+                type.value === 'PLAYLISTS' ? e.type === 'playlist' : e.type === 'track');
+        }
     }
-}, { deep: true, immediate: true });
+);
 
 onMounted(async () => {
     await finds.more();
 });
+
 
 function onFocusSearch() {
     if (searchRef.value) {
@@ -91,7 +118,7 @@ function onDisableSearch(event: any) {
 </script>
 
 <template>
-    <PageView  @more="finds.more">
+    <PageView @more="finds.more">
         <template #header>
             <p class="text-xl font-bold">Поиск</p>
         </template>
@@ -174,19 +201,7 @@ function onDisableSearch(event: any) {
                 </div>
             </Transition>
         </div>
-        <TransitionGroup
-            tag="div"
-            name="track"
-            appear
-            class="relative p-5"
-            move-class="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            enter-active-class="transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            enter-from-class="opacity-0 translate-y-2 scale-[0.98]"
-            enter-to-class="opacity-100 translate-y-0 scale-100"
-            leave-active-class="absolute left-5 right-5 transition-all duration-300 ease-in pointer-events-none"
-            leave-from-class="opacity-100 translate-y-0 scale-100"
-            leave-to-class="opacity-0 blur-sm -translate-y-1 scale-[0.98]"
-        >
+        <AnimateGroup class="relative w-full min-w-0 p-3">
             <RouterLink
                 v-for="item in items"
                 :key="item.value.id"
@@ -196,11 +211,20 @@ function onDisableSearch(event: any) {
                     'rounded-lg hover:bg-muted/50'
                 )"
             >
-                <Cover :src="item.value.coverArt" class="shrink-0 size-14 rounded-sm"/>
+                <div class="group/cover relative shrink-0 size-14" @click.prevent="() => { }">
+                    <Cover
+                        :src="item.value.coverArt"
+                        class="transition-filter duration-150 rounded-sm group-hover/cover:brightness-25"
+                    />
+                    <PlayIcon :class="cn(
+                        'transition-opacity duration-150 fill-foreground stroke-foreground opacity-0 group-hover/cover:opacity-100',
+                        'absolute top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%]'
+                    )"/>
+                </div>
                 <div class="w-full">
                     <p class="font-medium text-foreground truncate">{{ item.value.title }}</p>
                     <p class="w-fit text-sm text-muted-foreground truncate hover:underline">
-                        {{ (item.type === 'playlist' ? item.value.owner.username : item.value.author.username) }}
+                        {{ item.type === 'playlist' ? item.value.owner.username : item.value.author.username }}
                     </p>
                 </div>
                 <Badge variant="secondary">
@@ -210,7 +234,7 @@ function onDisableSearch(event: any) {
                     variant="ghost"
                     size="icon-sm"
                     class="rounded-full"
-                    disabled
+                    @click.prevent="() => {}"
                 >
                     <EllipsisIcon/>
                 </Button>
@@ -223,6 +247,6 @@ function onDisableSearch(event: any) {
                     <CirclePlusIcon/>
                 </Button>
             </RouterLink>
-        </TransitionGroup>
+        </AnimateGroup>
     </PageView>
 </template>

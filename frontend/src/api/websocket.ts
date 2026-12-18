@@ -3,7 +3,7 @@ import {Client, type IMessage, type StompSubscription} from "@stomp/stompjs";
 
 import {useAuthStore} from "@/stores/auth.ts";
 
-type MessageCallback = (message: IMessage) => void;
+export type MessageCallback = (message: IMessage) => void;
 
 class WebSocketService {
     public connected = false;

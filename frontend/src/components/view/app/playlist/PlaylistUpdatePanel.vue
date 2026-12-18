@@ -42,7 +42,7 @@ const schema = z.object({
                     .max(255, 'Название не может быть больше 255 символов'),
     description: z.string().trim()
                     .max(255, 'Описание не может быть больше 255 символов')
-                    .nullish()
+                    .optional()
 });
 
 const {
@@ -72,7 +72,7 @@ watch(updating, value => {
     if (value) {
         onClearCover();
         title.value = model.value.title;
-        description.value = model.value.description;
+        description.value = model.value.description ?? '';
         selectedTags.value = model.value.tags;
         selectedGenres.value = model.value.genres;
     }
@@ -207,7 +207,7 @@ function onClearCover() {
                             />
                             <Button variant="ghost" size="icon" @click="onClearCover"
                                     :class="cn(
-                                        'absolute right-7 top-8 rounded-full hover:bg-muted/25',
+                                        'absolute right-7 top-8 rounded-full hover:bg-foreground/25',
                                         'transition-opacity duration-150 opacity-0 group-hover:opacity-100'
                                     )"
                             >
@@ -266,13 +266,13 @@ function onClearCover() {
             </DialogContent>
         </Dialog>
         <Drawer v-model:open="adding" swipe-direction="right">
-            <DrawerContent class="m-3 rounded-2xl flex flex-col max-h-[calc(100vh-1.5rem)]">
+            <DrawerContent class="m-3 flex flex-col h-[calc(100dvh-1.5rem)] max-h-[calc(100dvh-1.5rem)] rounded-2xl">
                 <DrawerHeader>
                     <DrawerTitle class="text-lg">Добавление композиций</DrawerTitle>
                 </DrawerHeader>
                 <AddingTracksContext
                     v-model="model"
-                    class="min-h-0"
+                    class="min-h-0 flex-1"
                 />
                 <DrawerFooter class="shrink-0">
                     <Button variant="secondary" class="bg-blue-600 hover:bg-blue-700" @click="adding = false">

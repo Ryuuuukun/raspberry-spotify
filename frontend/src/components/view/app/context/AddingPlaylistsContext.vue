@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import type {Track} from "@/types/track.ts";
-import {SearchIcon} from '@lucide/vue';
 import {InputGroup, InputGroupAddon, InputGroupInput} from "@/components/ui/input-group";
+import {ScrollArea} from "@/components/ui/scroll-area";
+import {SearchIcon} from '@lucide/vue';
+
+import type {Track} from "@/types/track.ts";
 import type {Playlist} from "@/types/playlists.ts";
+
 import {search} from "@/api/axios.ts";
 import {usePageable} from "@/composable/usePageable.ts";
 import {onMounted, ref, watch} from "vue";
-import {ScrollArea} from "@/components/ui/scroll-area";
 
 const props = defineProps<{ track: Track }>();
 

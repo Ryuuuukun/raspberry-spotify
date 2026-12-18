@@ -7,29 +7,41 @@ import {
     DropdownMenuSeparator
 } from "@/components/ui/dropdown-menu";
 import {PlusIcon, SearchIcon, LibraryIcon, UserRoundIcon, CircleUserRoundIcon, SettingsIcon, LogOutIcon} from "@lucide/vue";
+import {Tooltip, TooltipTrigger, TooltipContent} from "@/components/ui/tooltip";
 import {ScrollArea} from "@/components/ui/scroll-area";
 import {Button} from "@/components/ui/button";
 
+import LibraryPlaylistContext from "@/components/view/app/library/LibraryPlaylistContext.vue";
 import PlaylistCoverCard from "@/components/view/app/playlist/PlaylistCoverCard.vue";
 import CreateContext from "@/components/view/app/context/CreateContext.vue";
+import AnimateGroup from "@/components/view/app/effect/AnimateGroup.vue";
 import Avatar from "@/components/view/app/Avatar.vue";
 
-import {useLibraryStore} from "@/stores/library.ts";
 import {useAuthStore} from "@/stores/auth.ts";
-import {onMounted} from "vue";
-import LibraryPlaylistContext from "@/components/view/app/library/LibraryPlaylistContext.vue";
+import {onMounted, onUnmounted, ref} from "vue";
 import {useRoute} from "vue-router";
-import {Tooltip, TooltipTrigger, TooltipContent} from "@/components/ui/tooltip";
+import {useLibrary} from "@/composable/useLibrary.ts";
+import {cn} from "cn";
 
-const library = useLibraryStore();
+const library = useLibrary();
 const auth = useAuthStore();
+
+const inset = ref(false);
 
 const route = useRoute();
 
 onMounted(() => {
-    library.load();
-    library.startSync();
+    onLoad();
 });
+
+onUnmounted(() => {
+    library.stopSync();
+})
+
+async function onLoad() {
+    await library.more();
+    library.startSync();
+}
 </script>
 
 <template>
@@ -111,16 +123,27 @@ onMounted(() => {
                 </Tooltip>
             </RouterLink>
         </div>
-        <ScrollArea class="min-h-0 w-full flex-1 px-2" @update="library.more">
-            <div class="flex flex-col pb-2">
-                <template v-for="item in library.items">
-                    <RouterLink :to="{ name: 'Playlist', params: { id: item.id } }">
+        <ScrollArea
+            class="relative min-h-0 w-full flex-1 px-2"
+                @update="library.more"
+                @scroll="(_, top) => inset = top !== 0"
+        >
+            <div :class="cn(
+                'absolute left-0 top-0 w-full h-10 z-10 pointer-events-none',
+                'bg-linear-to-b from-black/50 to-transparent transition-opacity duration-150',
+                (inset ? 'opacity-100' : 'opacity-0')
+            )"/>
+            <AnimateGroup class="relative flex flex-col pb-2">
+                <RouterLink
+                    v-for="item in library.items.value"
+                    :key="item.id"
+                    :to="{ name: 'Playlist', params: { id: item.id } }"
+                >
                         <LibraryPlaylistContext :item="item">
                             <PlaylistCoverCard :item="item"/>
                         </LibraryPlaylistContext>
-                    </RouterLink>
-                </template>
-            </div>
+                </RouterLink>
+            </AnimateGroup>
         </ScrollArea>
     </div>
 </template>
