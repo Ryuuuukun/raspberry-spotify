@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {LibraryIcon, EllipsisIcon, UserRound, MicVocal, CircleDot} from '@lucide/vue';
+import {EllipsisIcon, UserRound, MicVocal, CircleDot} from '@lucide/vue';
 import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
 import {Separator} from "@/components/ui/separator";
 import {Button} from "@/components/ui/button";
@@ -8,7 +8,6 @@ import TrackDropdown from "@/components/block/track/TrackDropdown.vue";
 import TransitionSmooth from "@/components/block/animate/TransitionSmooth.vue";
 
 import {usePlay} from "@/composable/usePlay.ts";
-import {useHome} from "@/composable/useHome.ts";
 import {onMounted, ref} from "vue";
 import {usePlayerStore} from "@/stores/player.ts";
 import Cover from "@/components/view/app/Cover.vue";
@@ -16,7 +15,6 @@ import {cn} from "cn";
 import {useRotate} from "@/composable/useRotate.ts";
 
 const player = usePlayerStore();
-const home = useHome();
 const play = usePlay();
 const rotate = useRotate();
 
@@ -60,22 +58,6 @@ onMounted(() => {
     <div class="@container relative flex flex-col w-full h-full">
         <canvas ref="canvas" class="absolute w-full h-full"/>
         <div class="w-full h-16 flex items-center gap-1 px-4 sticky top-0 z-10">
-            <Tooltip>
-                <TooltipTrigger>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        class="rounded-full opacity-50 hover:opacity-100 hover:bg-muted-foreground/30"
-                        :class="{ 'bg-muted-foreground/30 opacity-100': !home.hideLibrary.value }"
-                        @click="home.hideLibrary.value = !home.hideLibrary.value"
-                    >
-                        <LibraryIcon/>
-                    </Button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" class="bg-muted-foreground/30">
-                    <p class="text-accent-foreground">Открыть библиотеку</p>
-                </TooltipContent>
-            </Tooltip>
 
             <div class="w-full"></div>
 

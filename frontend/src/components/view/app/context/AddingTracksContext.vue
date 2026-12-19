@@ -4,8 +4,8 @@ import {InputGroup, InputGroupAddon, InputGroupInput} from "@/components/ui/inpu
 import {ScrollArea} from "@/components/ui/scroll-area";
 import {Button} from "@/components/ui/button";
 
-import Cover from "@/components/view/app/Cover.vue";
 import AnimateGroup from "@/components/view/app/effect/AnimateGroup.vue";
+import ListCard from "@/components/view/app/cards/ListCard.vue";
 
 import type {Track} from "@/types/track.ts";
 import type {Playlist} from "@/types/playlists.ts";
@@ -15,7 +15,6 @@ import {usePlaylist} from "@/api/services/playlist.ts";
 
 import {onMounted, ref, watch} from "vue";
 import {search} from "@/api/axios.ts";
-import {cn} from "cn";
 
 const service = usePlaylist();
 const model = defineModel<Playlist>({
@@ -58,8 +57,6 @@ async function onRemoveTrack(track: Track) {
         tracks: [track.id]
     }));
 }
-
-
 </script>
 
 <template>
@@ -90,28 +87,15 @@ async function onRemoveTrack(track: Track) {
         </div>
         <ScrollArea class="w-full min-h-0 flex-1" @update="tracks.more">
             <AnimateGroup class="relative w-full min-w-0 px-3">
-                <div
+                <ListCard
                     v-for="track in tracks.items.value"
                     :key="track.id"
-                    :class="cn(
-                        'group flex w-full min-w-0 gap-2 p-1 pr-3 items-center',
-                        'rounded-lg hover:bg-muted/50'
-                    )"
+                    :track="track"
+                    type="track"
                 >
-                    <Cover :src="track.coverArt" class="size-14 shrink-0 rounded-sm"/>
-
-                    <div class="min-w-0 flex-1">
-                        <p class="text-md font-medium text-foreground truncate">
-                            {{ track.title }}
-                        </p>
-                        <RouterLink :to="{ name: 'Profile', params: { id: track.author.username } }"
-                                    class="text-sm text-muted-foreground truncate w-fit hover:underline"
-                        >
-                            {{ track.author.username }}
-                        </RouterLink>
-                    </div>
-
                     <Transition
+                        tag="div"
+                        class="mr-2 cursor-pointer"
                         mode="out-in"
                         enter-active-class="transition duration-150 ease-out"
                         enter-from-class="opacity-0 scale-95"
@@ -140,7 +124,7 @@ async function onRemoveTrack(track: Track) {
                             <CircleCheckIcon class="fill-primary stroke-background"/>
                         </Button>
                     </Transition>
-                </div>
+                </ListCard>
             </AnimateGroup>
         </ScrollArea>
     </div>

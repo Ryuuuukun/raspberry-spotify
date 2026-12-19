@@ -1,24 +1,23 @@
 <script setup lang="ts">
-import {SearchIcon, XIcon, CirclePlusIcon, EllipsisIcon, PlayIcon} from '@lucide/vue';
+import {SearchIcon, XIcon, EllipsisIcon} from '@lucide/vue';
 import {InputGroup, InputGroupAddon, InputGroupInput} from "@/components/ui/input-group";
 import {PageView} from "@/components/ui/page-view";
 import {Button} from "@/components/ui/button";
 import {Badge} from "@/components/ui/badge";
 
-import Cover from "@/components/view/app/Cover.vue";
 import AnimateGroup from "@/components/view/app/effect/AnimateGroup.vue";
-
-import {usePageable} from "@/composable/usePageable.ts";
-import {search} from "@/api/axios.ts";
-
-import {computed, onMounted, ref, useTemplateRef, watch} from "vue";
-import {cn} from "cn";
+import ListCard from "@/components/view/app/cards/ListCard.vue";
 
 import type {Playlist} from "@/types/playlists.ts";
 import type {Track} from "@/types/track.ts";
 import type {Page} from "@/types/page.ts";
 
 type SearchItem = { type: 'track', value: Track } | { type: 'playlist', value: Playlist };
+
+import {usePageable} from "@/composable/usePageable.ts";
+import {search} from "@/api/axios.ts";
+
+import {computed, onMounted, ref, useTemplateRef, watch} from "vue";
 
 const query = ref('');
 const type  = ref<'ALL' | 'TRACKS' | 'PLAYLISTS'>('ALL');
@@ -204,48 +203,30 @@ function onDisableSearch(event: any) {
         <AnimateGroup class="relative w-full min-w-0 p-3">
             <RouterLink
                 v-for="item in items"
+                :to="{ name: item.type === 'playlist' ? 'Playlist' : 'Profile', params: { id: item.value.id } }"
                 :key="item.value.id"
-                :to="{ name: (item.type === 'track' ? 'Track' : 'Playlist'), params: { id: item.value.id } }"
-                :class="cn(
-                    'group w-full flex p-1 pr-3 gap-2 items-center',
-                    'rounded-lg hover:bg-muted/50'
-                )"
+                custom
+                v-slot="{ navigate }"
             >
-                <div class="group/cover relative shrink-0 size-14" @click.prevent="() => { }">
-                    <Cover
-                        :src="item.value.coverArt"
-                        class="transition-filter duration-150 rounded-sm group-hover/cover:brightness-25"
-                    />
-                    <PlayIcon :class="cn(
-                        'transition-opacity duration-150 fill-foreground stroke-foreground opacity-0 group-hover/cover:opacity-100',
-                        'absolute top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%]'
-                    )"/>
-                </div>
-                <div class="w-full">
-                    <p class="font-medium text-foreground truncate">{{ item.value.title }}</p>
-                    <p class="w-fit text-sm text-muted-foreground truncate hover:underline">
-                        {{ item.type === 'playlist' ? item.value.owner.username : item.value.author.username }}
-                    </p>
-                </div>
-                <Badge variant="secondary">
-                    {{ item.type === 'playlist' ? 'Плейлист' : 'Композиция' }}
-                </Badge>
-                <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    class="rounded-full"
-                    @click.prevent="() => {}"
+                <ListCard
+                    :type="item.type"
+                    :playlist="item.type === 'playlist' ? item.value : undefined"
+                    :track="item.type === 'track' ? item.value : undefined"
+                    show-playing
+                    @click="navigate()"
                 >
-                    <EllipsisIcon/>
-                </Button>
-                <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    class="rounded-full"
-                    disabled
-                >
-                    <CirclePlusIcon/>
-                </Button>
+                    <Badge variant="secondary">
+                        {{ item.type === 'playlist' ? 'Плейлист' : 'Композиция' }}
+                    </Badge>
+                    <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        class="rounded-full mr-2"
+                        @click.prevent="() => {}"
+                    >
+                        <EllipsisIcon/>
+                    </Button>
+                </ListCard>
             </RouterLink>
         </AnimateGroup>
     </PageView>

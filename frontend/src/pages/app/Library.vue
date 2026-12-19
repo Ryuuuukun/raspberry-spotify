@@ -6,12 +6,12 @@ import {PageView} from "@/components/ui/page-view";
 import {Button} from "@/components/ui/button";
 
 import LibraryPlaylistContext from "@/components/view/app/library/LibraryPlaylistContext.vue";
-import PlaylistCoverCard from "@/components/view/app/playlist/PlaylistCoverCard.vue";
-import PlaylistSplashCard from "@/components/view/app/playlist/PlaylistSplashCard.vue";
 import LibrarySelectContext from "@/components/view/app/library/LibrarySelectContext.vue";
-import PlaylistShortCard from "@/components/view/app/playlist/PlaylistShortCard.vue";
 import CreateContext from "@/components/view/app/context/CreateContext.vue";
 import AnimateGroup from "@/components/view/app/effect/AnimateGroup.vue";
+import CoverCard from "@/components/view/app/cards/CoverCard.vue";
+import ShortCard from "@/components/view/app/cards/ShortCard.vue";
+import ListCard from "@/components/view/app/cards/ListCard.vue";
 
 import {computed, onMounted, ref, useTemplateRef, watch} from "vue";
 import {useLibrary} from "@/composable/useLibrary.ts";
@@ -150,10 +150,26 @@ function onDisableSearch(event: any) {
                 class="min-w-0 w-full"
             >
                 <LibraryPlaylistContext :item="item">
-                    <RouterLink :to="{ name: 'Playlist', params: { id: item.id } }">
-                        <PlaylistCoverCard  v-if="model.view.type === 'grid'"       :item="item"/>
-                        <PlaylistSplashCard v-else-if="model.view.type === 'list'"  :item="item"/>
-                        <PlaylistShortCard  v-else-if="model.view.type === 'short'" :item="item"/>
+                    <RouterLink :to="{ name: 'Playlist', params: { id: item.id } }" custom v-slot="{ navigate }">
+                        <CoverCard v-if="model.view.type === 'grid'"
+                                   type="playlist"
+                                   :playlist="item"
+                                   show-playing
+                                   @click="navigate()"
+                        />
+                        <ListCard v-else-if="model.view.type === 'list'"
+                                  type="playlist"
+                                  :playlist="item"
+                                  show-playing
+                                  @click="navigate()"
+                        />
+                        <ShortCard v-else-if="model.view.type === 'short'"
+                                   class="w-full"
+                                   type="playlist"
+                                   :playlist="item"
+                                   show-playing
+                                   @click="navigate()"
+                        />
                     </RouterLink>
                 </LibraryPlaylistContext>
             </div>

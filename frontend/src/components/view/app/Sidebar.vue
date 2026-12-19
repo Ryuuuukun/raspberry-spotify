@@ -12,9 +12,9 @@ import {ScrollArea} from "@/components/ui/scroll-area";
 import {Button} from "@/components/ui/button";
 
 import LibraryPlaylistContext from "@/components/view/app/library/LibraryPlaylistContext.vue";
-import PlaylistCoverCard from "@/components/view/app/playlist/PlaylistCoverCard.vue";
 import CreateContext from "@/components/view/app/context/CreateContext.vue";
 import AnimateGroup from "@/components/view/app/effect/AnimateGroup.vue";
+import CoverCard from "@/components/view/app/cards/CoverCard.vue";
 import Avatar from "@/components/view/app/Avatar.vue";
 
 import {useAuthStore} from "@/stores/auth.ts";
@@ -140,7 +140,7 @@ async function onLoad() {
                     :to="{ name: 'Playlist', params: { id: item.id } }"
                 >
                         <LibraryPlaylistContext :item="item">
-                            <PlaylistCoverCard :item="item"/>
+                            <CoverCard type="playlist" :playlist="item" show-playing/>
                         </LibraryPlaylistContext>
                 </RouterLink>
             </AnimateGroup>

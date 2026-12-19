@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {PlayIcon, ShuffleIcon, ShareIcon, Clock8Icon, EllipsisIcon, CirclePlusIcon} from '@lucide/vue';
+import {PlayIcon, ShuffleIcon, ShareIcon, Clock8Icon, EllipsisIcon, CirclePlusIcon, PauseIcon} from '@lucide/vue';
 import {DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem} from "@/components/ui/dropdown-menu";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table";
 import {PageView} from '@/components/ui/page-view';
@@ -8,6 +8,7 @@ import {Badge} from "@/components/ui/badge";
 
 import AddingPlaylistsContext from "@/components/view/app/context/AddingPlaylistsContext.vue";
 import PlaylistUpdatePanel from "@/components/view/app/playlist/PlaylistUpdatePanel.vue";
+import PlayingIndicator from "@/components/view/app/PlayingIndicator.vue";
 import Rotate from "@/components/view/app/effect/Rotate.vue";
 import Avatar from "@/components/view/app/Avatar.vue";
 import Cover from "@/components/view/app/Cover.vue";
@@ -20,6 +21,7 @@ import {useRoute} from "vue-router";
 import {cn} from "cn";
 import {usePlaylist} from "@/api/services/playlist.ts";
 import {usePlaylistCover} from "@/composable/usePlaylistCover.ts";
+import {usePlayerStore} from "@/stores/player.ts";
 
 const canvas = ref<HTMLCanvasElement | null>(null);
 const context = ref<CanvasRenderingContext2D | null>(null);
@@ -27,6 +29,11 @@ const context = ref<CanvasRenderingContext2D | null>(null);
 const playlistCover = usePlaylistCover();
 const playlistService = usePlaylist();
 const route = useRoute();
+
+const player = usePlayerStore();
+
+const current = computed(() =>
+    Boolean(player.playlist?.id && player.playlist.id === playlist.value?.id));
 
 watch(() => route.params.id, async value => {
     if (value) {
@@ -53,6 +60,26 @@ onMounted(async () => {
     playlistCover.set(canvas.value, context.value);
     playlistCover.launch();
 });
+
+function onPlayPlaylist() {
+    if (playlist.value) {
+        if (current.value) {
+            player.toggle();
+        } else {
+            player.playPlaylist(playlist.value);
+        }
+    }
+}
+
+function onPlayTrack(track: Track) {
+    if (playlist.value) {
+        if (current.value) {
+            player.current?.id === track.id ? player.toggle() : player.play(track.id);
+        } else {
+            player.playPlaylist(playlist.value, track.id);
+        }
+    }
+}
 </script>
 
 <template>
@@ -81,6 +108,7 @@ onMounted(async () => {
             </Rotate>
             <div class="space-y-5 z-1">
                 <div class="space-y-2">
+                    <p class="text-sm text-muted-foreground">Плейлист</p>
                     <p class="text-8xl font-black">{{ playlist?.title }}</p>
                     <p class="pl-1 text-muted-foreground">{{ playlist?.description }}</p>
                 </div>
@@ -103,14 +131,12 @@ onMounted(async () => {
 
         <div class="bg-linear-to-b from-muted/25 to-muted/0">
             <div class="flex items-center gap-3 px-5 py-5">
-                <Button class="size-14 rounded-full">
-                    <PlayIcon class="size-[60%] translate-x-0.5 fill-black"/>
+                <Button class="size-14 rounded-full" @click="onPlayPlaylist" :disabled="!playlist">
+                    <PlayIcon  v-if="!current || !player.playing" class="size-[60%] translate-x-px fill-black"/>
+                    <PauseIcon v-else                             class="size-[60%]  fill-black"/>
                 </Button>
                 <Button variant="ghost" size="icon-lg" class="size-12 rounded-full">
                     <ShuffleIcon class="size-[40%]"/>
-                </Button>
-                <Button variant="ghost" size="icon-lg" class="size-12 rounded-full" disabled>
-                    <CirclePlusIcon class="size-[40%]"/>
                 </Button>
                 <Button variant="ghost" size="icon-lg" class="size-12 rounded-full" disabled>
                     <ShareIcon class="size-[40%]"/>
@@ -145,14 +171,32 @@ onMounted(async () => {
                 </TableHeader>
                 <TableBody>
                     <TableRow v-for="(track, index) in tracks" class="group border-0">
-                        <TableCell class="text-center first:rounded-l-xl">
-                            <p class="font-medium text-muted-foreground group-hover:hidden">{{ (index + 1) }}</p>
-                            <PlayIcon class="size-4 translate-x-1 fill-white hidden group-hover:block"/>
+                        <TableCell class="relative text-center first:rounded-l-xl" @click="onPlayTrack(track)">
+                            <PlayingIndicator :playing="player.playing" :size="24" :class="cn(
+                                'absolute left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%] ',
+                                (current && player.playing && player.current?.id === track.id) ? '' : 'opacity-0',
+                                'group-hover:opacity-0',
+                            )"/>
+                            <p :class="cn(
+                                'font-medium text-muted-foreground group-hover:opacity-0',
+                                (current && player.playing && player.current?.id === track.id) && 'opacity-0',
+                                (current && player.current?.id === track.id) && 'text-primary',
+                            )">{{ (index + 1) }}</p>
+                            <PlayIcon :class="cn(
+                                'absolute left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%] ',
+                                'size-3 fill-white opacity-0',
+                                (current && !player.playing || player.current?.id !== track.id) && 'group-hover:opacity-100',
+                            )"/>
+                            <PauseIcon :class="cn(
+                                'absolute left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%]',
+                                'size-3 fill-white opacity-0',
+                                (current && player.playing && player.current?.id === track.id) && 'group-hover:opacity-100',
+                            )"/>
                         </TableCell>
                         <TableCell class="flex gap-2">
                             <Cover :src="track.coverArt" class="size-10 rounded-sm"/>
                             <div>
-                                <p class="text-md font-medium">{{ track.title }}</p>
+                                <p class="text-md font-medium" :class="{ 'text-primary': (current && player.current?.id === track.id) }">{{ track.title }}</p>
                                 <RouterLink :to="{ name: 'Profile' }">
                                     <p class="text-sm text-muted-foreground hover:underline">{{ track.author.username }}</p>
                                 </RouterLink>

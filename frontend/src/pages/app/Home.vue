@@ -1,6 +1,14 @@
 <script setup lang="ts">
+import {Drawer, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle} from "@/components/ui/drawer";
+import {Button} from "@/components/ui/button";
+
 import Player from "@/components/view/app/Player.vue";
 import Sidebar from "@/components/view/app/Sidebar.vue";
+import Queue from "@/components/view/app/Queue.vue";
+
+import {useHome} from "@/composable/useHome.ts";
+
+const home = useHome();
 </script>
 
 <template>
@@ -20,6 +28,19 @@ import Sidebar from "@/components/view/app/Sidebar.vue";
                     </Transition>
                 </RouterView>
             </div>
+            <Drawer v-model:open="home.openQueue" swipe-direction="right" >
+                <DrawerContent class="m-3 flex flex-col h-[calc(100dvh-1.5rem)] max-h-[calc(100dvh-1.5rem)] rounded-2xl">
+                    <DrawerHeader>
+                        <DrawerTitle class="text-lg">Очередь воспроизведения</DrawerTitle>
+                    </DrawerHeader>
+                    <Queue class="w-full min-h-0 flex-1"/>
+                    <DrawerFooter class="shrink-0">
+                        <Button variant="secondary" class="bg-blue-600 hover:bg-blue-700" @click="home.openQueue = false">
+                            Готово
+                        </Button>
+                    </DrawerFooter>
+                </DrawerContent>
+            </Drawer>
         </div>
         <Player/>
     </div>

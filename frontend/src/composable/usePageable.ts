@@ -3,7 +3,7 @@ import {ref, shallowRef, triggerRef, watch} from "vue";
 
 export function usePageable<T>(
     fetch: (pageable: Pageable) => Promise<Page<T>>,
-    pages: Pageable = { page: 0, size: 5, sort: '' }
+    pages: Pageable = { page: 0, size: 30, sort: '' }
 ) {
     const loading = ref(false);
     const pageable = ref<Pageable & { total: number}>({

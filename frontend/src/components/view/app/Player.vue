@@ -14,17 +14,16 @@ import {Skeleton} from "@/components/ui/skeleton";
 import {Button} from "@/components/ui/button";
 
 import PlayerQueue from "@/components/block/player/PlayerQueue.vue";
-
-import {computed, onMounted, onUnmounted, ref} from "vue";
-import {usePlayerStore} from "@/stores/player.ts";
-import {useRouter} from "vue-router";
-import {useTrack} from "@/api/services/track.ts";
 import Cover from "@/components/view/app/Cover.vue";
 
-const tracks = useTrack();
+import {usePlayerStore} from "@/stores/player.ts";
+import {computed, onMounted, onUnmounted, ref} from "vue";
+import {useRouter} from "vue-router";
+import {useHome} from "@/composable/useHome.ts";
 
 const player = usePlayerStore();
 const router = useRouter();
+const home = useHome();
 
 const time = computed(() => toFormatTime(player.time));
 const duration = computed(() => toFormatTime(player.duration));
@@ -33,8 +32,6 @@ const hide = ref(false);
 let timer: number | null = null;
 
 onMounted(async () => {
-    player.queue = (await tracks.my()).content;
-
     window.addEventListener('mousemove', onMouseMove, { passive: true });
     window.addEventListener('mouseleave', onMouseLeave, { passive: true });
     onMouseMove();
@@ -58,7 +55,7 @@ function onMouseMove(event?: MouseEvent) {
     if (event && event.clientY < window.innerHeight - 50) {
         timer = setTimeout(() => {
             hide.value = true;
-        }, 2000);
+        }, 200000000);
     } else {
         hide.value = false;
     }
@@ -68,7 +65,7 @@ function onMouseLeave() {
     clearHideTimer();
     timer = setTimeout(() => {
         hide.value = true;
-    }, 2000);
+    }, 20000000);
 }
 
 function toFormatTime(seconds: number) {
@@ -136,7 +133,7 @@ function toFormatTime(seconds: number) {
                                 size="icon"
                                 @click="player.toggle()"
                             >
-                                <PauseIcon v-if="player.isPlaying" class="fill-black"/>
+                                <PauseIcon v-if="player.playing" class="fill-black"/>
                                 <PlayIcon v-else class="fill-black"/>
                             </Button>
                             <Button
@@ -180,14 +177,16 @@ function toFormatTime(seconds: number) {
                         </div>
                     </div>
                     <div class="flex p-2 justify-end items-center">
+                        <Button
+                            class="rounded-full opacity-70 hover:opacity-100"
+                            variant="ghost"
+                            size="icon"
+                            @click="home.openQueue = true"
+                        >
+                            <TextAlignJustifyIcon/>
+                        </Button>
                         <PlayerQueue>
-                            <Button
-                                class="rounded-full opacity-70 hover:opacity-100"
-                                variant="ghost"
-                                size="icon"
-                            >
-                                <TextAlignJustifyIcon/>
-                            </Button>
+
                         </PlayerQueue>
                         <Button
                             class="rounded-full opacity-70 hover:opacity-100"
@@ -226,4 +225,5 @@ function toFormatTime(seconds: number) {
             </div>
         </div>
     </Transition>
+
 </template>

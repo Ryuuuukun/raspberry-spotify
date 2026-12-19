@@ -29,7 +29,7 @@ const router = createRouter({
                     }
                 },
                 {
-                    path: 'track/:id',
+                    path: 'cards/:id',
                     name: 'Track',
                     component: () => import('@/pages/app/Track.vue'),
                     meta: {
