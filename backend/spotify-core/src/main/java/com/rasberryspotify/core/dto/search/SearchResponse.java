@@ -12,5 +12,6 @@ public record SearchResponse(
         Page<TrackResponse> tracks,
         Page<PlaylistResponse> playlists,
         List<TagResponse> tags,
-        List<GenreResponse> genres
+        List<GenreResponse> genres,
+        Page<UserResponse> users
 ) {}
