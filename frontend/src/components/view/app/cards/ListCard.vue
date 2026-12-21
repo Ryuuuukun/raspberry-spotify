@@ -4,7 +4,7 @@ import {PlayIcon, PauseIcon} from '@lucide/vue';
 import PlayingIndicator from "@/components/view/app/PlayingIndicator.vue";
 import Cover from "@/components/view/app/Cover.vue";
 
-import type {Playlist} from "@/types/playlists.ts";
+import type {Playlist} from "@/types/playlist.ts";
 import type {Track} from "@/types/track.ts";
 import type {User} from "@/types/user.ts";
 
@@ -31,7 +31,7 @@ const author = computed<User | undefined>(() =>
 const title  = computed(() =>
     props.type === 'track' ? props.track?.title : props.playlist?.title);
 const cover = computed(() =>
-    props.type === 'track' ? props.track?.coverArt : props.playlist?.coverArt);
+    props.type === 'track' ? props.track?.coverArt : props.playlist?.coverUrl);
 
 const current = computed(() =>
     props.showPlaying && (props.type === 'track' ?

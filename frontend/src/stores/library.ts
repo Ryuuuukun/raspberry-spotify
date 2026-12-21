@@ -1,5 +1,5 @@
 import type {StompSubscription} from "@stomp/stompjs";
-import type {Playlist} from "@/types/playlists.ts";
+import type {Playlist} from "@/types/playlist.ts";
 
 import {defineStore} from "pinia";
 import {computed, ref, watch} from "vue";

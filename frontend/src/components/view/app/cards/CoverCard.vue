@@ -7,7 +7,7 @@ import Cover from "@/components/view/app/Cover.vue";
 
 import type {User} from "@/types/user.ts";
 import type {Track} from "@/types/track.ts";
-import type {Playlist} from "@/types/playlists.ts";
+import type {Playlist} from "@/types/playlist.ts";
 
 import {usePlayerStore} from "@/stores/player.ts";
 import {computed} from "vue";
@@ -30,7 +30,7 @@ const props = withDefaults(
 );
 
 const cover = computed(() =>
-    props.type === 'track' ? props.track?.coverArt : props.playlist?.coverArt);
+    props.type === 'track' ? props.track?.coverArt : props.playlist?.coverUrl);
 const author = computed<User | undefined>(() =>
     props.type === 'track' ? props.track?.author : props.playlist?.owner);
 const title  = computed(() =>

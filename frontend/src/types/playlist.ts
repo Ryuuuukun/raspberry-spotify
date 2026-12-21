@@ -16,8 +16,10 @@ export interface Playlist {
     id:          string;
 
     title:       string;
-    coverArt:    string;
     description: string;
+
+    coverKey:    string;
+    coverUrl:    string;
 
     visibility:  'public' | 'private' | 'unlisted';
 
@@ -34,8 +36,9 @@ export interface Playlist {
 
 export interface PlaylistCreate {
     title:       string;
-    coverArt?:    string;
     description?: string;
+
+    coverKey?:    string;
 
     visibility:  'public' | 'private' | 'unlisted';
 
@@ -45,13 +48,16 @@ export interface PlaylistCreate {
 
 export interface PlaylistUpdate {
     title?:       string;
-    coverArt?:    string;
     description?: string;
+
+    coverKey?:    string;
 
     visibility?:  'public' | 'private' | 'unlisted';
 
     tagIds?:      string[];
     genreIds?:    string[];
+
+    deleteCover?: boolean;
 }
 
 export interface PlaylistUpdateTracks {

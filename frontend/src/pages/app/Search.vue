@@ -8,7 +8,7 @@ import {Badge} from "@/components/ui/badge";
 import AnimateGroup from "@/components/view/app/effect/AnimateGroup.vue";
 import ListCard from "@/components/view/app/cards/ListCard.vue";
 
-import type {Playlist} from "@/types/playlists.ts";
+import type {Playlist} from "@/types/playlist.ts";
 import type {Track} from "@/types/track.ts";
 import type {Page} from "@/types/page.ts";
 

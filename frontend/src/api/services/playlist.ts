@@ -1,4 +1,4 @@
-import type {Playlist, PlaylistCreate, PlaylistUpdate, PlaylistUpdateTracks} from "@/types/playlists.ts";
+import type {Playlist, PlaylistCreate, PlaylistUpdate, PlaylistUpdateTracks} from "@/types/playlist.ts";
 import {client} from "@/api/axios.ts";
 
 export const API_PLAYLIST_URL = '/api/playlists';

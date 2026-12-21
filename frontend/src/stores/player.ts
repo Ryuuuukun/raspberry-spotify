@@ -3,7 +3,7 @@ import {defineStore} from 'pinia';
 import {Howl, Howler} from 'howler';
 
 import type {RepeatMode} from '@/types/player';
-import type {Playlist} from "@/types/playlists.ts";
+import type {Playlist} from "@/types/playlist.ts";
 import type {Track} from "@/types/track.ts";
 
 import {client} from "@/api/axios.ts";
@@ -121,6 +121,7 @@ export const usePlayerStore = defineStore('player', () => {
 
             if (!isCurrent()) return;
 
+            setVolume([volume.value]);
             const howl = new Howl({
                 src: [data.url],
                 html5: false,

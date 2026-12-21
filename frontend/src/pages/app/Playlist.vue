@@ -1,33 +1,47 @@
 <script setup lang="ts">
-import {PlayIcon, ShuffleIcon, ShareIcon, Clock8Icon, EllipsisIcon, CirclePlusIcon, PauseIcon} from '@lucide/vue';
+import {
+    PlayIcon,
+    ShareIcon,
+    Clock8Icon,
+    EllipsisIcon,
+    CirclePlusIcon,
+    PauseIcon,
+    PenIcon,
+    PlusIcon,
+    EyeOffIcon, SparklesIcon
+} from '@lucide/vue';
 import {DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem} from "@/components/ui/dropdown-menu";
+import {Drawer, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle} from "@/components/ui/drawer";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table";
+import {Dialog, DialogContent, DialogHeader, DialogTitle} from "@/components/ui/dialog";
+import {Tooltip, TooltipTrigger, TooltipContent} from "@/components/ui/tooltip";
 import {PageView} from '@/components/ui/page-view';
 import {Button} from "@/components/ui/button";
 import {Badge} from "@/components/ui/badge";
 
 import AddingPlaylistsContext from "@/components/view/app/context/AddingPlaylistsContext.vue";
-import PlaylistUpdatePanel from "@/components/view/app/playlist/PlaylistUpdatePanel.vue";
+import PlaylistAddTracks from "@/components/view/app/dialog/PlaylistAddTracks.vue";
 import PlayingIndicator from "@/components/view/app/PlayingIndicator.vue";
+import PlaylistEdit from "@/components/view/app/dialog/PlaylistEdit.vue";
 import Rotate from "@/components/view/app/effect/Rotate.vue";
 import Avatar from "@/components/view/app/Avatar.vue";
 import Cover from "@/components/view/app/Cover.vue";
 
-import type {Playlist} from "@/types/playlists.ts";
+import type {Playlist} from "@/types/playlist.ts";
 import type {Track} from "@/types/track.ts";
+import type {User} from "@/types/user.ts";
+
+import {usePlayerStore} from "@/stores/player.ts";
+import {usePlaylist} from "@/api/services/playlist.ts";
+import {useUser} from "@/api/services/users.ts";
 
 import {computed, onMounted, ref, watch} from "vue";
+import {getPaletteSync} from "colorthief";
 import {useRoute} from "vue-router";
 import {cn} from "cn";
-import {usePlaylist} from "@/api/services/playlist.ts";
-import {usePlaylistCover} from "@/composable/usePlaylistCover.ts";
-import {usePlayerStore} from "@/stores/player.ts";
 
-const canvas = ref<HTMLCanvasElement | null>(null);
-const context = ref<CanvasRenderingContext2D | null>(null);
-
-const playlistCover = usePlaylistCover();
 const playlistService = usePlaylist();
+const userService = useUser();
 const route = useRoute();
 
 const player = usePlayerStore();
@@ -42,23 +56,32 @@ watch(() => route.params.id, async value => {
 });
 
 const playlist = ref<Playlist | null>(null);
-const tracks = computed<Track[]>(() => {
+const tracks = computed<(Track & { addedAt: string })[]>(() => {
     if (!playlist.value) return [];
 
     return [...playlist.value.tracks]
         .sort((a, b) => a.position - b.position)
-        .map(item => item.track);
+        .map(item => ({...item.track, addedAt: item.addedAt }));
+});
+
+const color = ref<string | undefined>(undefined);
+
+const user = ref<User | null>(null);
+const my = computed<boolean>(() =>
+    Boolean(user.value && playlist.value && playlist.value.owner.id === user.value.id));
+
+const editing = ref(false);
+const adding = ref(false);
+
+watch(() => playlist.value, async value => {
+    if (value && value.coverUrl) {
+        await onExtractColors(value.coverUrl);
+    }
 });
 
 onMounted(async () => {
     playlist.value = await playlistService.get(route.params.id as string);
-
-    if (!canvas.value) return;
-    context.value = canvas.value.getContext('2d');
-
-    if (!context.value) return;
-    playlistCover.set(canvas.value, context.value);
-    playlistCover.launch();
+    user.value = await userService.getMe();
 });
 
 function onPlayPlaylist() {
@@ -80,10 +103,70 @@ function onPlayTrack(track: Track) {
         }
     }
 }
+
+async function onChangePrivacy() {
+    if (playlist.value && my.value) {
+        playlist.value = await playlistService.update(playlist.value.id, {
+            visibility: playlist.value.visibility === 'public' ? 'private' : 'public',
+        });
+    }
+}
+
+function toFormatTime(seconds: number) {
+    if (!seconds || Number.isNaN(seconds)) return '0:00';
+
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = Math.floor(seconds % 60);
+
+    return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
+}
+
+function onFormatDate(date: string) {
+    return new Date(date).toLocaleDateString("ru-RU", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "Europe/Moscow"
+    });
+}
+
+async function onExtractColors(url: string) {
+    try {
+        const img = new Image();
+        img.crossOrigin = 'Anonymous';
+        img.src = url;
+        await img.decode();
+
+        const palette = getPaletteSync(img, {colorCount: 10});
+        if (!palette || palette.length === 0) return;
+
+        const candidates = palette.map(c => ({
+            colorObj: c,
+            ...c.hsl()
+        }));
+
+        const validBrightness = candidates.filter(c => c.l >= 35 && c.l <= 85);
+
+        validBrightness.sort((a, b) => b.s - a.s);
+
+        const selected = validBrightness[0];
+
+        if (!selected) {
+            candidates.sort((a, b) => b.s - a.s);
+            const best = candidates[0];
+            color.value = `hsl(${Math.round(best.h)}, ${Math.round(best.s)}%, 45%)`;
+            return;
+        }
+
+        color.value = selected.colorObj.css('rgb');
+    } catch (e) {
+        console.error(e);
+    }
+}
 </script>
 
 <template>
-     <PageView :show-arrows="false" :title="playlist?.title">
+    <PageView :title="playlist?.title">
         <template #header>
             <Button size="icon-lg" class="rounded-full">
                 <PlayIcon class="fill-black"/>
@@ -91,15 +174,12 @@ function onPlayTrack(track: Track) {
             <p class="text-xl font-bold">{{ playlist?.title ?? 'Неизвестный плейлист' }}</p>
         </template>
         <div
-            :class="cn(
-                '@container w-full p-5 flex gap-5 items-end relative',
-                'bg-muted/50'
-            )"
+            class="@container relative flex items-end p-5 gap-5 w-full bg-(--bg-color)/25 transition-colors"
+            :style="{ '--bg-color': color ?? 'var(--muted)' }"
         >
-            <canvas class="absolute w-full h-full top-0 left-0"/>
             <Rotate>
                 <Cover
-                    :src="playlist?.coverArt"
+                    :src="playlist?.coverUrl"
                     :class="cn(
                         'w-[20cqw] min-w-30 max-w-60 z-1',
                         'transition-scale duration-300 ease-in-out hover:scale-105 hover:shadow-2xl'
@@ -113,9 +193,10 @@ function onPlayTrack(track: Track) {
                     <p class="pl-1 text-muted-foreground">{{ playlist?.description }}</p>
                 </div>
                 <div class="flex items-center gap-2 pl-1">
-                    <Avatar img-class="size-6"/>
-                    <RouterLink :to="{ name: 'Profile' }">
-                        <p class="font-bold text-foreground hover:underline">{{ playlist?.owner?.username }}</p>
+                    <Avatar :src="playlist?.owner.avatarUrl" class="size-6"/>
+                    <RouterLink :to="{ name: 'Profile', params: { id: playlist?.owner.id } }"
+                                class="font-bold text-foreground hover:underline">
+                        {{ playlist?.owner?.displayName ?? playlist?.owner?.username }}
                     </RouterLink>
                     <template v-if="playlist?.genres?.length !== 0">
                         &bull;
@@ -127,25 +208,92 @@ function onPlayTrack(track: Track) {
                     </div>
                 </div>
             </div>
+            <div :class="cn(
+                'absolute w-full h-80 left-0 top-full pointer-events-none transition-[--bg-color]',
+                'bg-linear-to-b from-(--bg-color)/15 to-(--bg-color)/0'
+            )" :style="{ '--bg-color': color || 'var(--muted)' }"/>
         </div>
 
-        <div class="bg-linear-to-b from-muted/25 to-muted/0">
-            <div class="flex items-center gap-3 px-5 py-5">
-                <Button class="size-14 rounded-full" @click="onPlayPlaylist" :disabled="!playlist">
-                    <PlayIcon  v-if="!current || !player.playing" class="size-[60%] translate-x-px fill-black"/>
-                    <PauseIcon v-else                             class="size-[60%]  fill-black"/>
-                </Button>
-                <Button variant="ghost" size="icon-lg" class="size-12 rounded-full">
-                    <ShuffleIcon class="size-[40%]"/>
-                </Button>
-                <Button variant="ghost" size="icon-lg" class="size-12 rounded-full" disabled>
-                    <ShareIcon class="size-[40%]"/>
-                </Button>
-            </div>
+        <div class="flex items-center gap-3 px-5 py-5">
+            <Button class="size-14 rounded-full" @click="onPlayPlaylist" :disabled="!playlist">
+                <PlayIcon v-if="!current || !player.playing" class="size-[60%] translate-x-px fill-black"/>
+                <PauseIcon v-else class="size-[60%]  fill-black"/>
+            </Button>
+            <Button variant="ghost" size="icon-lg" class="size-12 rounded-full" disabled>
+                <ShareIcon class="size-[40%]"/>
+            </Button>
+        </div>
 
-            <div class="px-5" v-if="playlist">
-                <PlaylistUpdatePanel v-model="playlist"/>
-            </div>
+        <div class="flex gap-2 px-5" v-if="playlist && my">
+            <Tooltip>
+                <TooltipTrigger>
+                    <Button
+                        variant="secondary"
+                        :class="cn(
+                            'rounded-full',
+                            (playlist.visibility === 'public' ? 'bg-blue-600 hover:bg-blue-700' : '')
+                        )"
+                        @click="onChangePrivacy"
+                    >
+                        <template v-if="playlist.visibility === 'public'">
+                            <SparklesIcon/> Публичный
+                        </template>
+                        <template v-else>
+                            <EyeOffIcon/> Скрытый
+                        </template>
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" class="text-foreground bg-muted-foreground/30 backdrop-blur-2xl shadow-2xl">
+                    {{ playlist.visibility === 'public' ? 'Сделать приватным' : 'Сделать публичным' }}
+                </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+                <TooltipTrigger>
+                    <Button variant="secondary" class="rounded-full" @click="adding = true">
+                        <PlusIcon/> Добавить
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" class="text-foreground bg-muted-foreground/30 backdrop-blur-2xl shadow-2xl">
+                    Добавить композиции в плейлист
+                </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+                <TooltipTrigger>
+                    <Button variant="secondary" class="rounded-full" @click="editing = true">
+                        <PenIcon/> Название и сведения
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" class="text-foreground bg-muted-foreground/30 backdrop-blur-2xl shadow-2xl">
+                    Изменить название, сведения и обложку
+                </TooltipContent>
+            </Tooltip>
+            <Drawer v-model:open="adding" swipe-direction="right">
+                <DrawerContent class="m-3 flex flex-col h-[calc(100dvh-1.5rem)] max-h-[calc(100dvh-1.5rem)] rounded-2xl">
+                    <DrawerHeader>
+                        <DrawerTitle class="text-lg">Добавление композиций</DrawerTitle>
+                    </DrawerHeader>
+                    <PlaylistAddTracks
+                        v-model="playlist"
+                        class="min-h-0 flex-1"
+                    />
+                    <DrawerFooter class="shrink-0">
+                        <Button variant="secondary" class="bg-blue-600 hover:bg-blue-700" @click="adding = false">
+                            Готово
+                        </Button>
+                    </DrawerFooter>
+                </DrawerContent>
+            </Drawer>
+            <Dialog v-model:open="editing">
+                <DialogContent class="rounded-3xl w-full max-w-xl sm:max-w-2xl" >
+                    <DialogHeader>
+                        <DialogTitle>Изменение сведений</DialogTitle>
+                    </DialogHeader>
+                    <PlaylistEdit
+                        v-model:open="editing"
+                        v-model:playlist="playlist"
+                    />
+                </DialogContent>
+            </Dialog>
         </div>
 
         <div class="p-5">
@@ -157,6 +305,9 @@ function onPlayTrack(track: Track) {
                         </TableHead>
                         <TableHead class="text-muted-foreground">
                             Название
+                        </TableHead>
+                        <TableHead class="text-muted-foreground">
+                            Дата добавления
                         </TableHead>
                         <TableHead class="w-10">
 
@@ -170,7 +321,8 @@ function onPlayTrack(track: Track) {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    <TableRow v-for="(track, index) in tracks" class="group border-0">
+                    <TableRow v-for="(track, index) in tracks" class="group border-0"
+                              :class="cn( (!track.isPublic && !my) && 'blur-sm opacity-50 pointer-events-none' )">
                         <TableCell class="relative text-center first:rounded-l-xl" @click="onPlayTrack(track)">
                             <PlayingIndicator :playing="player.playing" :size="24" :class="cn(
                                 'absolute left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%] ',
@@ -196,13 +348,21 @@ function onPlayTrack(track: Track) {
                         <TableCell class="flex gap-2">
                             <Cover :src="track.coverArt" class="size-10 rounded-sm"/>
                             <div>
-                                <p class="text-md font-medium" :class="{ 'text-primary': (current && player.current?.id === track.id) }">{{ track.title }}</p>
-                                <RouterLink :to="{ name: 'Profile' }">
-                                    <p class="text-sm text-muted-foreground hover:underline">{{ track.author.username }}</p>
+                                <p class="text-md font-medium"
+                                   :class="{ 'text-primary': (current && player.current?.id === track.id) }">
+                                    {{ track.title }}</p>
+                                <RouterLink
+                                    :to="{ name: 'Profile', params: { id: track.author.id } }"
+                                    class="text-sm text-muted-foreground hover:underline"
+                                >
+                                    {{ track.author.displayName ?? track.author.username }}
                                 </RouterLink>
                             </div>
                         </TableCell>
-                        <TableHead>
+                        <TableCell class="font-medium text-muted-foreground select-none">
+                            {{ onFormatDate(track.addedAt) }}
+                        </TableCell>
+                        <TableCell>
                             <DropdownMenu>
                                 <DropdownMenuTrigger>
                                     <Button
@@ -220,9 +380,9 @@ function onPlayTrack(track: Track) {
                                     <AddingPlaylistsContext :track="track"/>
                                 </DropdownMenuContent>
                             </DropdownMenu>
-                        </TableHead>
-                        <TableCell class="font-medium text-muted-foreground">
-                            0:00
+                        </TableCell>
+                        <TableCell class="font-medium text-muted-foreground select-none">
+                            {{ toFormatTime(track.durationMs / 1000) }}
                         </TableCell>
                         <TableCell class="w-8 last:rounded-r-xl">
                             <DropdownMenu>
@@ -239,7 +399,8 @@ function onPlayTrack(track: Track) {
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent side="left" class="border-none">
-                                    <DropdownMenuItem variant="destructive">Удалить из этого плейлиста</DropdownMenuItem>
+                                    <DropdownMenuItem variant="destructive">Удалить из этого плейлиста
+                                    </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         </TableCell>

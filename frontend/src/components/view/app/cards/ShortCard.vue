@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type {Playlist} from "@/types/playlists.ts";
+import type {Playlist} from "@/types/playlist.ts";
 import type {Track} from "@/types/track.ts";
 import type {User} from "@/types/user.ts";
 

@@ -55,7 +55,7 @@ function onMouseMove(event?: MouseEvent) {
     if (event && event.clientY < window.innerHeight - 50) {
         timer = setTimeout(() => {
             hide.value = true;
-        }, 200000000);
+        }, 3000);
     } else {
         hide.value = false;
     }
@@ -65,7 +65,7 @@ function onMouseLeave() {
     clearHideTimer();
     timer = setTimeout(() => {
         hide.value = true;
-    }, 20000000);
+    }, 3000);
 }
 
 function toFormatTime(seconds: number) {

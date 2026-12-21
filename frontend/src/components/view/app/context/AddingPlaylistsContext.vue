@@ -5,7 +5,7 @@ import {ScrollArea} from "@/components/ui/scroll-area";
 import {SearchIcon} from '@lucide/vue';
 
 import type {Track} from "@/types/track.ts";
-import type {Playlist} from "@/types/playlists.ts";
+import type {Playlist} from "@/types/playlist.ts";
 
 import {onMounted, ref, watch} from "vue";
 import {usePageable} from "@/composable/usePageable.ts";

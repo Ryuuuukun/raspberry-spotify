@@ -35,6 +35,9 @@ public class User {
     @Column(name = "avatar_url", length = 512)
     private String avatarUrl;
 
+    @Column(name = "avatar_key", length = 512)
+    private String avatarKey;
+
     @Builder.Default
     @Column(name = "is_private")
     private Boolean isPrivate = false;

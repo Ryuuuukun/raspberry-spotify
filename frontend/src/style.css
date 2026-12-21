@@ -174,3 +174,9 @@
         scrollbar-color: var(--color-accent, rgba(0, 0, 0, 0.28)) transparent;
     }
 }
+
+@property --bg-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: transparent;
+}

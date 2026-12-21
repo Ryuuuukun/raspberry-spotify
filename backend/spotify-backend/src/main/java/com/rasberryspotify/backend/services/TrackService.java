@@ -25,7 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class TrackService {
@@ -49,8 +48,6 @@ public class TrackService {
                 : new HashSet<>(tagRepository.findAllById(request.getTagIds()));
         var cover = request.getCoverArt() != null ?
                 coverStorage.getPublicURL(request.getCoverArt()).toString() : null;
-
-        log.info(cover);
 
         var track = Track.builder()
                 .title(request.getTitle())

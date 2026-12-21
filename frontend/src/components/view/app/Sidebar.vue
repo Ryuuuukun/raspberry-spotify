@@ -22,26 +22,27 @@ import {onMounted, onUnmounted, ref} from "vue";
 import {useRoute} from "vue-router";
 import {useLibrary} from "@/composable/useLibrary.ts";
 import {cn} from "cn";
+import {useUser} from "@/api/services/users.ts";
+import type {User} from "@/types/user.ts";
 
-const library = useLibrary();
+const userService = useUser();
 const auth = useAuthStore();
+const route = useRoute();
+const library = useLibrary();
 
+const user = ref<User | null>(null);
 const inset = ref(false);
 
-const route = useRoute();
+onMounted(async () => {
+    await library.more();
+    library.startSync();
 
-onMounted(() => {
-    onLoad();
+    user.value = await userService.getMe();
 });
 
 onUnmounted(() => {
     library.stopSync();
-})
-
-async function onLoad() {
-    await library.more();
-    library.startSync();
-}
+});
 </script>
 
 <template>
@@ -50,6 +51,7 @@ async function onLoad() {
             <DropdownMenu>
                 <DropdownMenuTrigger>
                     <Avatar
+                        :src="user?.avatarUrl"
                         class="size-12"
                     />
                 </DropdownMenuTrigger>
@@ -57,7 +59,7 @@ async function onLoad() {
                     <DropdownMenuItem>
                         <UserRoundIcon/> Аккаунт
                     </DropdownMenuItem>
-                    <RouterLink :to="{ name: 'Profile', params: { id: '0' } }">
+                    <RouterLink :to="{ name: 'Profile', params: { id: user?.id } }">
                         <DropdownMenuItem>
                             <CircleUserRoundIcon/> Профиль
                         </DropdownMenuItem>

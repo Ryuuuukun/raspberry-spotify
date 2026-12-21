@@ -1,6 +1,6 @@
 import {type MessageCallback, socket} from "@/api/websocket.ts";
 import type {StompSubscription} from "@stomp/stompjs";
-import type {Playlist} from "@/types/playlists.ts";
+import type {Playlist} from "@/types/playlist.ts";
 import type {Page} from "@/types/page.ts";
 
 import {usePageable} from "@/composable/usePageable.ts";

@@ -50,8 +50,10 @@ public class CoverStorageService {
     }
 
     public void delete(String key) {
-        s3Client.deleteObject(b ->
-                b.bucket(bucket).key(key));
+        if (key != null) {
+            s3Client.deleteObject(b ->
+                    b.bucket(bucket).key(key));
+        }
     }
 
     public URI getPublicURL(String key) {
