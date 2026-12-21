@@ -1,32 +1,28 @@
 import {type MessageCallback, socket} from "@/api/websocket.ts";
+import type {LibraryItem} from "@/types/library.ts";
 import type {StompSubscription} from "@stomp/stompjs";
-import type {Playlist} from "@/types/playlist.ts";
 import type {Page} from "@/types/page.ts";
 
 import {usePageable} from "@/composable/usePageable.ts";
 import {ref, watch} from "vue";
-import {search} from "@/api/axios.ts";
+import {client} from "@/api/axios.ts";
 
 let subscription: StompSubscription | undefined = undefined;
 let listeners: MessageCallback[] = [];
 
 export function useLibrary() {
-    const { items, loading, pageable, fetch, more, refresh } = usePageable<Playlist>(
-        async pageable => (await search.get('/api/search', {
+    const { items, loading, pageable, fetch, more, refresh } = usePageable<LibraryItem>(
+        async pageable => (await client.get<Page<LibraryItem>>('/api/library', {
             params: {
-                q: query.value,
-                type: 'PLAYLISTS',
-                scope: 'OWN',
-
                 page: pageable.page,
                 size: pageable.size,
-                sort: pageable.sort,
+                sort: pageable.sort
             }
-        })).data.playlists as Page<Playlist>,
+        })).data,
         {
             page: 0,
             size: 30,
-            sort: 'updatedAt,desc'
+            sort: 'addedAt,desc'
         }
     );
 
@@ -98,7 +94,7 @@ export function useLibrary() {
 
     async function sync() {
         const all = pageable.value.page;
-        const synced: Playlist[] = [];
+        const synced: LibraryItem[] = [];
 
         for (let i = 0; i <= all; ++i) {
             const page = await fetch({

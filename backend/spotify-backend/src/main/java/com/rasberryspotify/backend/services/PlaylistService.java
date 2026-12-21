@@ -63,7 +63,7 @@ public class PlaylistService {
                 .build();
 
         var saved = playlistRepository.save(playlist);
-        libraryService.addOwnedPlaylist(owner, saved);
+        libraryService.addPlaylist(ownerId, playlist.getId());
 
         eventPublisher.publish(
                 DeliveryEventTarget.user(

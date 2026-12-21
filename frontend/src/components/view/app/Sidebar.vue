@@ -24,6 +24,7 @@ import {useLibrary} from "@/composable/useLibrary.ts";
 import {cn} from "cn";
 import {useUser} from "@/api/services/users.ts";
 import type {User} from "@/types/user.ts";
+import type {Playlist} from "@/types/playlist.ts";
 
 const userService = useUser();
 const auth = useAuthStore();
@@ -141,9 +142,11 @@ onUnmounted(() => {
                     :key="item.id"
                     :to="{ name: 'Playlist', params: { id: item.id } }"
                 >
-                        <LibraryPlaylistContext :item="item">
-                            <CoverCard type="playlist" :playlist="item" show-playing/>
+                    <template v-if="item.type === 'PLAYLIST'">
+                        <LibraryPlaylistContext :item="item.object as Playlist">
+                            <CoverCard type="playlist" :playlist="item.object as Playlist" show-playing/>
                         </LibraryPlaylistContext>
+                    </template>
                 </RouterLink>
             </AnimateGroup>
         </ScrollArea>

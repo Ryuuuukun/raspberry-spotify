@@ -1,14 +1,13 @@
 package com.rasberryspotify.backend.controller;
 
-import com.rasberryspotify.core.dto.library.LibraryPlaylistResponse;
-import com.rasberryspotify.core.dto.library.LibraryResponse;
+import com.rasberryspotify.core.dto.library.LibraryItemResponse;
 import com.rasberryspotify.core.provider.CurrentUserProvider;
-import com.rasberryspotify.core.services.LibraryService;
+import com.rasberryspotify.backend.services.LibraryService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,24 +21,43 @@ public class LibraryController {
     private final CurrentUserProvider userProvider;
 
     @GetMapping
-    public ResponseEntity<LibraryResponse> getLibrary(
-            @PageableDefault(size = 20, sort = "addedAt", direction = Sort.Direction.DESC)
+    public ResponseEntity<Page<LibraryItemResponse>> getLibrary(
+            @PageableDefault(size = 30, sort = "addedAt", direction = Sort.Direction.DESC)
             Pageable pageable
     ) {
-        return ResponseEntity.ok(
-                libraryService.getLibrary(userProvider.getCurrentUserId(), pageable)
-        );
+        return ResponseEntity.ok(libraryService
+                .getLibrary(userProvider.getCurrentUser(), pageable));
     }
 
-    @PostMapping("/playlists/{playlistId}")
-    public ResponseEntity<LibraryPlaylistResponse> addPlaylist(@PathVariable UUID playlistId) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(libraryService.addPlaylist(userProvider.getCurrentUserId(), playlistId));
+    @PostMapping("/artist/{artistId}")
+    public ResponseEntity<Void> addArtist(
+            @PathVariable UUID artistId,
+            @PageableDefault(size = 30, sort = "addedAt", direction = Sort.Direction.DESC)
+            Pageable pageable
+    ) {
+        libraryService.addArtist(userProvider.getCurrentUserId(), artistId, pageable);
+        return ResponseEntity.noContent().build();
     }
 
-    @DeleteMapping("/playlists/{playlistId}")
-    public ResponseEntity<Void> removePlaylist(@PathVariable UUID playlistId) {
-        libraryService.removePlaylist(userProvider.getCurrentUserId(), playlistId);
+    @PostMapping("/playlist/{playlistId}")
+    public ResponseEntity<Page<LibraryItemResponse>> addPlaylist(
+            @PathVariable UUID playlistId,
+            @PageableDefault(size = 30, sort = "addedAt", direction = Sort.Direction.DESC)
+            Pageable pageable
+    ) {
+        libraryService.addArtist(userProvider.getCurrentUserId(), playlistId, pageable);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/pined/{itemId}")
+    public ResponseEntity<Void> pinItem(@PathVariable UUID itemId, @RequestParam Boolean value) {
+        libraryService.pinItem(userProvider.getCurrentUser(), itemId, value);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{itemId}")
+    public ResponseEntity<Void> deleteItem(@PathVariable UUID itemId) {
+        libraryService.deleteItem(userProvider.getCurrentUser(), itemId);
         return ResponseEntity.noContent().build();
     }
 }

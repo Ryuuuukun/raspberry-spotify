@@ -92,20 +92,35 @@ CREATE TABLE IF NOT EXISTS playlist_tags (
     PRIMARY KEY (playlist_id, tag_id)
 );
 
-CREATE TABLE IF NOT EXISTS libraries (
-    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id    UUID NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS library_playlists (
+CREATE TABLE IF NOT EXISTS library_items (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    library_id  UUID NOT NULL REFERENCES libraries(id) ON DELETE CASCADE,
-    playlist_id UUID NOT NULL REFERENCES playlists(id)  ON DELETE CASCADE,
-    added_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE (library_id, playlist_id)
+
+    user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+
+    playlist_id UUID REFERENCES playlists(id) ON DELETE CASCADE,
+    artist_id   UUID REFERENCES users(id) ON DELETE CASCADE,
+
+    type        VARCHAR(20) NOT NULL CHECK (type IN ('PLAYLIST', 'ARTIST')),
+    pined       BOOLEAN DEFAULT FALSE,
+
+    added_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT chk_library_item_target CHECK (
+        (type = 'PLAYLIST' AND playlist_id IS NOT NULL AND artist_id IS NULL) OR
+        (type = 'ARTIST' AND artist_id IS NOT NULL AND playlist_id IS NULL)
+    )
 );
 
-CREATE INDEX IF NOT EXISTS idx_library_playlists_library  ON library_playlists(library_id);
-CREATE INDEX IF NOT EXISTS idx_library_playlists_playlist ON library_playlists(playlist_id);
+CREATE INDEX IF NOT EXISTS idx_library_items_user_feed
+ON library_items (user_id, pined DESC, added_at DESC);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_library_items_unique_user_playlist
+ON library_items (user_id, playlist_id)
+WHERE playlist_id IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_library_items_unique_user_artist
+ON library_items (user_id, artist_id)
+WHERE artist_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_library_items_playlist_id ON library_items (playlist_id) WHERE playlist_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_library_items_artist_id ON library_items (artist_id) WHERE artist_id IS NOT NULL;
