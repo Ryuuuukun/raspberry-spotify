@@ -36,6 +36,7 @@ public class PlaylistService {
 
     private final DeliveryEventPublisher eventPublisher;
     private final CurrentUserProvider currentUserProvider;
+    private final LibraryService libraryService;
 
     private final PlaylistMapper playlistMapper;
 
@@ -43,10 +44,11 @@ public class PlaylistService {
     public PlaylistResponse create(UUID ownerId, PlaylistCreateRequest request) {
         var owner = userRepository.findById(ownerId)
                 .orElseThrow(() -> new NotFoundException("User was not found."));
+
         var playlist = Playlist.builder()
                 .title(request.getTitle())
                 .description(request.getDescription())
-                .visibility(request.getVisibility())
+                .visibility(request.getVisibility() != null ? request.getVisibility() : "public")
                 .owner(owner)
                 .genres(request.getGenreIds() == null ? Set.of()
                         : new HashSet<>(genreRepository.findAllById(request.getGenreIds())))
@@ -54,31 +56,25 @@ public class PlaylistService {
                         : new HashSet<>(tagRepository.findAllById(request.getTagIds())))
                 .build();
 
+        var saved = playlistRepository.save(playlist);
+        libraryService.addOwnedPlaylist(owner, saved);
+
         eventPublisher.publish(
                 DeliveryEventTarget.user(
-                        currentUserProvider.getCurrentKeycloakId().toString(),
+                        owner.getKeycloakId().toString(),
                         "/queue/library"
                 ),
                 DeliveryEvent.builder()
                         .type(DeliveryEvent.Type.LIBRARY_UPDATE).build()
         );
 
-        return playlistMapper.toResponse(playlistRepository.save(playlist));
+        return playlistMapper.toResponse(saved);
     }
 
     @Transactional
     public PlaylistResponse update(UUID playlistId, UUID currentUserId, PlaylistUpdateRequest request) {
         var playlist = playlistRepository.findById(playlistId)
                 .orElseThrow(() -> new NotFoundException("Playlist was not found."));
-        playlistMapper.updatePlaylistFromRequest(request, playlist);
-        eventPublisher.publish(
-                DeliveryEventTarget.user(
-                        currentUserProvider.getCurrentKeycloakId().toString(),
-                        "/queue/library"
-                ),
-                DeliveryEvent.builder()
-                        .type(DeliveryEvent.Type.LIBRARY_UPDATE).build()
-        );
 
         if (!playlist.getOwner().getId().equals(currentUserId)) {
             throw new AccessDeniedException("Only the owner can update this playlist");
@@ -93,22 +89,35 @@ public class PlaylistService {
         }
 
         playlistMapper.updatePlaylistFromRequest(request, playlist);
-        return playlistMapper.toResponse(playlistRepository.save(playlist));
+        var saved = playlistRepository.save(playlist);
+
+        eventPublisher.publish(
+                DeliveryEventTarget.user(
+                        saved.getOwner().getKeycloakId().toString(),
+                        "/queue/library"
+                ),
+                DeliveryEvent.builder()
+                        .type(DeliveryEvent.Type.LIBRARY_UPDATE).build()
+        );
+
+        return playlistMapper.toResponse(saved);
     }
 
     @Transactional
     public void delete(UUID playlistId, UUID currentUserId) {
         var playlist = playlistRepository.findById(playlistId)
-                        .orElseThrow(() -> new NotFoundException("Playlist was not found."));
+                .orElseThrow(() -> new NotFoundException("Playlist was not found."));
 
         if (!playlist.getOwner().getId().equals(currentUserId)) {
             throw new AccessDeniedException("Only the owner can delete this playlist");
         }
 
+        var ownerKeycloakId = playlist.getOwner().getKeycloakId();
         playlistRepository.delete(playlist);
+
         eventPublisher.publish(
                 DeliveryEventTarget.user(
-                        currentUserProvider.getCurrentKeycloakId().toString(),
+                        ownerKeycloakId.toString(),
                         "/queue/library"
                 ),
                 DeliveryEvent.builder()

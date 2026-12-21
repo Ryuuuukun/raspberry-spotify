@@ -89,3 +89,21 @@ CREATE TABLE IF NOT EXISTS playlist_tags (
     tag_id      UUID NOT NULL REFERENCES tags(id)      ON DELETE CASCADE,
     PRIMARY KEY (playlist_id, tag_id)
 );
+
+CREATE TABLE IF NOT EXISTS libraries (
+    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id    UUID NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS library_playlists (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    library_id  UUID NOT NULL REFERENCES libraries(id) ON DELETE CASCADE,
+    playlist_id UUID NOT NULL REFERENCES playlists(id)  ON DELETE CASCADE,
+    added_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (library_id, playlist_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_library_playlists_library  ON library_playlists(library_id);
+CREATE INDEX IF NOT EXISTS idx_library_playlists_playlist ON library_playlists(playlist_id);

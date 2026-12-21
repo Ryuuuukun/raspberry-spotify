@@ -5,6 +5,7 @@ import com.rasberryspotify.core.dto.playlist.PlaylistResponse;
 import com.rasberryspotify.core.dto.tag.TagResponse;
 import com.rasberryspotify.core.dto.track.TrackResponse;
 import org.springframework.data.domain.Page;
+import com.rasberryspotify.core.dto.user.UserResponse;
 
 import java.util.List;
 
