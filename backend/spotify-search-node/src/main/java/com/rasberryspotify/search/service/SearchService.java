@@ -7,18 +7,22 @@ import com.rasberryspotify.core.dto.search.SearchScope;
 import com.rasberryspotify.core.dto.search.SearchType;
 import com.rasberryspotify.core.dto.tag.TagResponse;
 import com.rasberryspotify.core.dto.track.TrackResponse;
+import com.rasberryspotify.core.dto.user.UserResponse;
 import com.rasberryspotify.core.entities.Genre;
 import com.rasberryspotify.core.entities.Playlist;
 import com.rasberryspotify.core.entities.Tag;
 import com.rasberryspotify.core.entities.Track;
+import com.rasberryspotify.core.entities.User;
 import com.rasberryspotify.core.map.GenreMapper;
 import com.rasberryspotify.core.map.PlaylistMapper;
 import com.rasberryspotify.core.map.TagMapper;
 import com.rasberryspotify.core.map.TrackMapper;
+import com.rasberryspotify.core.map.UserMapper;
 import com.rasberryspotify.core.repositories.GenreRepository;
 import com.rasberryspotify.core.repositories.PlaylistRepository;
 import com.rasberryspotify.core.repositories.TagRepository;
 import com.rasberryspotify.core.repositories.TrackRepository;
+import com.rasberryspotify.core.repositories.UserRepository;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -42,11 +46,13 @@ public class SearchService {
     private final PlaylistRepository playlistRepository;
     private final GenreRepository genreRepository;
     private final TagRepository tagRepository;
+    private final UserRepository userRepository;
 
     private final TrackMapper trackMapper;
     private final PlaylistMapper playlistMapper;
     private final GenreMapper genreMapper;
     private final TagMapper tagMapper;
+    private final UserMapper userMapper;
 
     @Transactional(readOnly = true)
     public SearchResponse search(
@@ -64,6 +70,7 @@ public class SearchService {
         Page<PlaylistResponse> playlists = Page.empty(pageable);
         List<TagResponse> tags = List.of();
         List<GenreResponse> genres = List.of();
+        Page<UserResponse> users = Page.empty(pageable);
 
         if (effectiveType == SearchType.ALL || effectiveType == SearchType.TRACKS) {
             tracks = trackRepository
@@ -95,7 +102,13 @@ public class SearchService {
                     .stream().map(genreMapper::toResponse).toList();
         }
 
-        return new SearchResponse(tracks, playlists, tags, genres);
+        if (effectiveType == SearchType.ALL || effectiveType == SearchType.USERS) {
+            users = userRepository
+                    .findAll(userSpecification(currentUserId, cleanQuery, effectiveScope), pageable)
+                    .map(userMapper::toResponse);
+        }
+
+        return new SearchResponse(tracks, playlists, tags, genres, users);
     }
 
     private Specification<Track> trackSpecification(UUID currentUserId, String q, SearchScope scope) {
@@ -161,7 +174,6 @@ public class SearchService {
             }
 
             if (scope == SearchScope.OWN) {
-
                 var trackSub = query.subquery(UUID.class);
                 var track = trackSub.from(Track.class);
                 var trackTags = track.join("tags");
@@ -186,7 +198,6 @@ public class SearchService {
             return cb.and(predicates.toArray(new Predicate[0]));
         };
     }
-
 
     private Specification<Genre> genreSpecification(String q, UUID currentUserId, SearchScope scope) {
         return (root, query, cb) -> {
@@ -216,6 +227,30 @@ public class SearchService {
                         );
 
                 predicates.add(cb.or(cb.exists(trackSub), cb.exists(playlistSub)));
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+    }
+
+    private Specification<User> userSpecification(UUID currentUserId, String q, SearchScope scope) {
+        return (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            predicates.add(cb.isTrue(root.get("isActive")));
+
+            if (scope == SearchScope.OWN) {
+                predicates.add(cb.equal(root.get("id"), currentUserId));
+            } else {
+                predicates.add(cb.notEqual(root.get("id"), currentUserId));
+            }
+
+            if (!q.isBlank()) {
+                String like = "%" + q + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("username")), like),
+                        cb.like(cb.lower(cb.coalesce(root.get("displayName"), "")), like)
+                ));
             }
 
             return cb.and(predicates.toArray(new Predicate[0]));

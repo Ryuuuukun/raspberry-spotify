@@ -5,5 +5,6 @@ public enum SearchType {
     TRACKS,
     PLAYLISTS,
     TAGS,
-    GENRES
+    GENRES,
+    USERS
 }
