@@ -29,9 +29,17 @@ const router = createRouter({
                     }
                 },
                 {
+                    path: 'cards/:id',
+                    name: 'Track',
+                    component: () => import('@/pages/app/Track.vue'),
+                    meta: {
+                        requireAuth: true,
+                    }
+                },
+                {
                     path: 'upload',
-                    name: 'LoadTrack',
-                    component: () => import('@/pages/Upload.vue'),
+                    name: 'Upload',
+                    component: () => import('@/pages/app/Upload.vue'),
                     meta: {
                         requireAuth: true,
                     }
@@ -39,9 +47,25 @@ const router = createRouter({
                 {
                     path: 'play',
                     name: 'Play',
-                    component: () => import('@/pages/Play.vue'),
+                    component: () => import('@/pages/app/Play.vue'),
                     meta: {
                         requireAuth: true,
+                    }
+                },
+                {
+                    path: 'search',
+                    name: 'Search',
+                    component: () => import('@/pages/app/Search.vue'),
+                    meta: {
+                        requireAuth: true,
+                    }
+                },
+                {
+                    path: 'library',
+                    name: 'Library',
+                    component: () => import('@/pages/app/Library.vue'),
+                    meta: {
+                        requireAuth: true
                     }
                 }
             ]

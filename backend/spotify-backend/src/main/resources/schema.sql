@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
     display_name VARCHAR(255),
     bio TEXT,
     avatar_url VARCHAR(512),
+    avatar_key VARCHAR(512),
     is_private BOOLEAN DEFAULT FALSE,
     show_status BOOLEAN DEFAULT TRUE,
     is_active BOOLEAN DEFAULT TRUE,
@@ -34,7 +35,8 @@ CREATE TABLE IF NOT EXISTS playlists (
     owner_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     title         VARCHAR(255) NOT NULL,
     description   TEXT,
-    cover_art     VARCHAR(512),
+    cover_key     VARCHAR(512),
+    cover_url     VARCHAR(512),
     visibility    VARCHAR(20) NOT NULL DEFAULT 'public'
                   CHECK (visibility IN ('public', 'private', 'unlisted')),
     created_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,

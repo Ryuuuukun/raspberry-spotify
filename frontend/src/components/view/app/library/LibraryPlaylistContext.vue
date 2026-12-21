@@ -2,7 +2,7 @@
 import {ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger} from '@/components/ui/context-menu';
 import {GitPullRequestCreateArrowIcon, LockIcon,  PenIcon, ShareIcon, TrashIcon} from '@lucide/vue';
 
-import {type Playlist} from '@/types/playlists.ts';
+import {type Playlist} from '@/types/playlist.ts';
 
 const props = defineProps<{
     item: Playlist;

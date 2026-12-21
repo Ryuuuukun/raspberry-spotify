@@ -4,7 +4,7 @@ import com.rasberryspotify.core.provider.CurrentUserProvider;
 import com.rasberryspotify.core.dto.track.TrackCreateRequest;
 import com.rasberryspotify.core.dto.track.TrackResponse;
 import com.rasberryspotify.core.dto.track.TrackUpdateRequest;
-import com.rasberryspotify.core.services.TrackService;
+import com.rasberryspotify.backend.services.TrackService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -13,7 +13,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -43,7 +42,6 @@ public class TrackController {
                 trackService.getById(id, userProvider.getCurrentUserId()));
     }
 
-
     @PutMapping("/{id}")
     public ResponseEntity<TrackResponse> update(
             @PathVariable UUID id,
@@ -53,8 +51,8 @@ public class TrackController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        trackService.delete(id, userProvider.getCurrentUserId());
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<Boolean> delete(@PathVariable UUID id) {
+        return ResponseEntity.ok(
+                trackService.delete(id, userProvider.getCurrentUserId()));
     }
 }

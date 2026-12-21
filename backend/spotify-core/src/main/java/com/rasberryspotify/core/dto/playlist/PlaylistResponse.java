@@ -20,7 +20,10 @@ public class PlaylistResponse {
 
     private String title;
     private String description;
-    private String coverArt;
+
+    private String coverKey;
+    private String coverUrl;
+
     private String visibility;
 
     private Set<TagResponse> tags;

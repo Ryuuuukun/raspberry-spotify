@@ -14,12 +14,12 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
-public class UserService {
+public class UserSyncService {
     private final UserRepository userRepository;
     private final UserMapper userMaper;
 
     @Transactional
-    public void synchronizeUser(Jwt jwt) {
+    public void synchronize(Jwt jwt) {
         var subject = jwt.getSubject();
         var username = jwt.getClaimAsString("preferred_username");
         if (subject == null || subject.isBlank()) {

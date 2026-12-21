@@ -43,10 +43,11 @@ function handleSelectSort(item) {
                     <Button v-for="item in options.sorts"
                         :variant="model.sort.label === item.label ? 'secondary' : 'ghost'"
                         size="sm"
+                        class="rounded-sm"
                         @click="handleSelectSort(item)"
                     >
                         <p class="font-normal flex-1 text-left">{{ item.label }}</p>
-                        <div v-if="model.sort.label == item.label">
+                        <div v-if="model.sort.label === item.label">
                             <ChevronUp v-if="model.order === 'asc'"/>
                             <ChevronDown v-else/>
                         </div>

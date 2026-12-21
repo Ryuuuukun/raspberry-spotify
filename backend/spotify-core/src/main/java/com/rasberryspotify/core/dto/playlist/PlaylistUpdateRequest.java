@@ -19,8 +19,8 @@ public class PlaylistUpdateRequest {
     @Size(max = 5000, message = "Description must be at most 5000 characters")
     private String description;
 
-    @Size(max = 512, message = "Cover URL must be at most 512 characters")
-    private String coverArt;
+    @Size(max = 512, message = "Cover key must be at most 512 characters")
+    private String coverKey;
 
     @Pattern(
             regexp = "public|private|unlisted",

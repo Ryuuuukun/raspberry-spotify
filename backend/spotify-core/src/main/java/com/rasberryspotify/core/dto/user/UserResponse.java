@@ -12,10 +12,20 @@ import java.util.UUID;
 @Builder
 public class UserResponse {
     private UUID id;
+
+    private UUID keycloakId;
+
     private String username;
     private String displayName;
-    private String avatarUrl;
+
     private String bio;
+
+    private String avatarUrl;
+    private String avatarKey;
+
     private Boolean isPrivate;
+    private Boolean isActive;
+
     private OffsetDateTime createdAt;
+    private OffsetDateTime updatedAt;
 }
