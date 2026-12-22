@@ -5,23 +5,23 @@ import {InputGroup, InputGroupAddon, InputGroupInput} from "@/components/ui/inpu
 import {PageView} from "@/components/ui/page-view";
 import {Button} from "@/components/ui/button";
 
-import LibraryPlaylistContext from "@/components/view/app/library/LibraryPlaylistContext.vue";
 import LibrarySelectContext from "@/components/view/app/library/LibrarySelectContext.vue";
+import LibraryCoverCard from "@/components/view/app/cards/library/LibraryCoverCard.vue";
+import LibraryShortCard from "@/components/view/app/cards/library/LibraryShortCard.vue";
+import LibraryListCard from "@/components/view/app/cards/library/LibraryListCard.vue";
+import LibraryContext from "@/components/view/app/context/LibraryContext.vue";
 import CreateContext from "@/components/view/app/context/CreateContext.vue";
 import AnimateGroup from "@/components/view/app/effect/AnimateGroup.vue";
-import CoverCard from "@/components/view/app/cards/CoverCard.vue";
-import ShortCard from "@/components/view/app/cards/ShortCard.vue";
-import ListCard from "@/components/view/app/cards/ListCard.vue";
 
 import {computed, onMounted, ref, useTemplateRef, watch} from "vue";
 import {useLibrary} from "@/composable/useLibrary.ts";
+import {cn} from "cn";
 
 const library = useLibrary();
 
 const ViewOptions = {
     sorts: [
-        { label: 'Недавние', value: 'addedAt' },
-        { label: 'По алфавиту', value: 'title' },
+        { label: 'Недавние', value: 'addedAt' }
     ],
     views: [
         { type: 'short', icon: TextAlignJustifyIcon },
@@ -37,11 +37,11 @@ const model = ref({
 });
 
 watch(() => model.value.sort, async () => {
-    await library.sort(`${model.value.sort.value},${model.value.order}`);
+    await library.sort(['pined,desc', `${model.value.sort.value},${model.value.order}`]);
 });
 
 watch(() => model.value.order, async () => {
-    await library.sort(`${model.value.sort.value},${model.value.order}`);
+    await library.sort(['pined,desc', `${model.value.sort.value},${model.value.order}`]);
 });
 
 const searching = ref(false);
@@ -58,7 +58,7 @@ onMounted(() => {
 });
 
 async function onLoad() {
-    await library.sort(`${model.value.sort.value},${model.value.order}`);
+    await library.sort(['pined,desc', `${model.value.sort.value},${model.value.order}`]);
     library.startSync();
 }
 
@@ -114,7 +114,7 @@ function onDisableSearch(event: any) {
                         <XIcon/>
                     </Button>
                 </div>
-                <div v-else class="w-fit flex gap-2">
+                <div v-else class="w-full items-center flex gap-2">
                     <Button
                         :size="preview ? 'default' : 'icon'"
                         :variant="preview ? 'default' : 'secondary'"
@@ -140,38 +140,36 @@ function onDisableSearch(event: any) {
                         </DropdownMenuContent>
                     </DropdownMenu>
                     <LibrarySelectContext :options="ViewOptions" v-model="model"/>
+                    <div v-if="model.view.type !== 'grid'" class="w-full text-right">
+                        <p class="text-sm text-foreground/50 mr-7">Дата добавления:</p>
+                    </div>
                 </div>
             </Transition>
         </div>
-        <AnimateGroup class="relative p-5" :class="model.view.type === 'grid' ? 'grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-1' : 'flex flex-col'">
+        <AnimateGroup
+            :class="cn(
+                'relative p-5',
+                (model.view.type === 'grid' ? 'grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-1' : 'flex flex-col')
+            )"
+        >
             <div
                 v-for="item in library.items.value"
                 :key="item.id"
-                class="min-w-0 w-full"
+                :class="cn(
+                    'min-w-0 w-full'
+                )"
             >
-                <LibraryPlaylistContext :item="item">
-                    <RouterLink :to="{ name: 'Playlist', params: { id: item.id } }" custom v-slot="{ navigate }">
-                        <CoverCard v-if="model.view.type === 'grid'"
-                                   type="playlist"
-                                   :playlist="item"
-                                   show-playing
-                                   @click="navigate()"
-                        />
-                        <ListCard v-else-if="model.view.type === 'list'"
-                                  type="playlist"
-                                  :playlist="item"
-                                  show-playing
-                                  @click="navigate()"
-                        />
-                        <ShortCard v-else-if="model.view.type === 'short'"
-                                   class="w-full"
-                                   type="playlist"
-                                   :playlist="item"
-                                   show-playing
-                                   @click="navigate()"
-                        />
-                    </RouterLink>
-                </LibraryPlaylistContext>
+                <RouterLink
+                    :to="{ name: item.type === 'PLAYLIST' ? 'Playlist' : 'Profile', params: { id: item.object.id } }"
+                    custom
+                    v-slot="{ navigate }"
+                >
+                    <LibraryContext :item="item">
+                        <LibraryCoverCard v-if="model.view.type === 'grid'"       :item="item" @click="navigate()"/>
+                        <LibraryListCard  v-else-if="model.view.type === 'list'"  :item="item" @click="navigate()"/>
+                        <LibraryShortCard v-else-if="model.view.type === 'short'" :item="item" @click="navigate()"/>
+                    </LibraryContext>
+                </RouterLink>
             </div>
         </AnimateGroup>
     </PageView>

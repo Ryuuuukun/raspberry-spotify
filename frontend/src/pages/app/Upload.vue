@@ -9,12 +9,10 @@ import {
 } from "@/components/ui/empty";
 import {EighthNote, CircleDotIcon, XIcon} from '@lucide/vue';
 import {Field, FieldLabel, FieldLegend} from "@/components/ui/field";
-import {Separator} from "@/components/ui/separator";
 import {PageView} from "@/components/ui/page-view";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 
-import UploadTracksTable from "@/components/view/app/upload/UploadTracksTable.vue";
 import SelectMarker from "@/components/view/app/SelectMarker.vue";
 
 import type {Tag} from "@/types/tag.ts";
@@ -369,10 +367,5 @@ async function onCreateMark() {
                 </form>
             </DialogContent>
         </Dialog>
-        <Separator/>
-        <div class="space-y-10">
-            <p class="text-2xl font-bold">Загруженные композиции</p>
-            <UploadTracksTable/>
-        </div>
     </PageView>
 </template>

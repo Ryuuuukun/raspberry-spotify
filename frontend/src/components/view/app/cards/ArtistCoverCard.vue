@@ -38,5 +38,4 @@ const opened = computed(() => route.name === 'Profile' && route.params.id === pr
             <p class="text-sm text-muted-foreground">Исполнитель</p>
         </TooltipContent>
     </Tooltip>
-
 </template>

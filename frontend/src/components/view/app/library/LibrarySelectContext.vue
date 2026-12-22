@@ -36,7 +36,7 @@ function handleSelectSort(item) {
                 <p>{{ model.sort.label }}</p>
             </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
+        <DropdownMenuContent align="start" class="border-none">
             <DropdownMenuLabel class="text-xs font-medium text-muted-foreground">Сортировка</DropdownMenuLabel>
             <div class="flex flex-col gap-1">
                 <ButtonGroup orientation="vertical" class="w-full">

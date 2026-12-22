@@ -13,11 +13,11 @@ import {Button} from "@/components/ui/button";
 
 import type {User} from "@/types/user.ts";
 
-import ArtistCoverCard from "@/components/view/app/cards/ArtistCoverCard.vue";
+import LibraryCoverCard from "@/components/view/app/cards/library/LibraryCoverCard.vue";
 import LibraryContext from "@/components/view/app/context/LibraryContext.vue";
 import CreateContext from "@/components/view/app/context/CreateContext.vue";
 import AnimateGroup from "@/components/view/app/effect/AnimateGroup.vue";
-import CoverCard from "@/components/view/app/cards/CoverCard.vue";
+import UploadIcon from "@/components/icon/UploadIcon.vue";
 import Avatar from "@/components/view/app/Avatar.vue";
 
 import {useAuthStore} from "@/stores/auth.ts";
@@ -136,6 +136,20 @@ onUnmounted(() => {
                 (inset ? 'opacity-100' : 'opacity-0')
             )"/>
             <AnimateGroup class="relative flex flex-col pb-2">
+                <Tooltip>
+                    <TooltipTrigger as-child>
+                        <RouterLink
+                            :to="{ name: 'Uploaded' }"
+                            class="p-2 rounded-lg hover:bg-muted/50"
+                        >
+                            <UploadIcon class="w-full h-full size-14 rounded-lg"/>
+                        </RouterLink>
+                    </TooltipTrigger>
+                    <TooltipContent side="right" :side-offset="8" class="bg-muted/50 backdrop-blur-2xl shadow-2xl">
+                        <p class="text-base font-semibold text-foreground">Добавленные файлы</p>
+                        <p class="text-sm text-foreground/50">{{ user?.displayName ?? user?.username }}</p>
+                    </TooltipContent>
+                </Tooltip>
                 <RouterLink
                     v-for="item in library.items.value"
                     :key="item.id"
@@ -145,16 +159,7 @@ onUnmounted(() => {
                     }"
                 >
                     <LibraryContext :item="item">
-                        <CoverCard
-                            v-if="item.type === 'PLAYLIST'"
-                            type="playlist"
-                            :show-playing="true"
-                            :playlist="item.object"
-                        />
-                        <ArtistCoverCard
-                            v-else
-                            :artist="item.object"
-                        />
+                        <LibraryCoverCard :item="item"/>
                     </LibraryContext>
                 </RouterLink>
             </AnimateGroup>

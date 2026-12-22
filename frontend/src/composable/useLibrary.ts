@@ -30,7 +30,7 @@ export function useLibrary() {
 
     watch(() => query.value, async () => await refresh());
 
-    async function sort(value: string) {
+    async function sort(value: string | string[]) {
         pageable.value.sort = value;
         await refresh();
     }

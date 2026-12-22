@@ -1,26 +1,26 @@
 <script setup lang="ts">
-import {SearchIcon, XIcon, EllipsisIcon} from '@lucide/vue';
+import {SearchIcon, XIcon} from '@lucide/vue';
 import {InputGroup, InputGroupAddon, InputGroupInput} from "@/components/ui/input-group";
 import {PageView} from "@/components/ui/page-view";
 import {Button} from "@/components/ui/button";
-import {Badge} from "@/components/ui/badge";
 
 import AnimateGroup from "@/components/view/app/effect/AnimateGroup.vue";
-import ListCard from "@/components/view/app/cards/ListCard.vue";
 
 import type {Playlist} from "@/types/playlist.ts";
 import type {Track} from "@/types/track.ts";
 import type {Page} from "@/types/page.ts";
+import type {User} from "@/types/user.ts";
 
-type SearchItem = { type: 'track', value: Track } | { type: 'playlist', value: Playlist };
+type SearchItem = { type: 'track', value: Track } | { type: 'playlist', value: Playlist } | { type: 'user', value: User };
 
 import {usePageable} from "@/composable/usePageable.ts";
 import {search} from "@/api/axios.ts";
 
 import {computed, onMounted, ref, useTemplateRef, watch} from "vue";
+import SearchListCard from "@/components/view/app/cards/search/SearchListCard.vue";
 
 const query = ref('');
-const type  = ref<'ALL' | 'TRACKS' | 'PLAYLISTS'>('ALL');
+const type  = ref<'ALL' | 'TRACKS' | 'PLAYLISTS' | 'USERS'>('ALL');
 const scope = ref<'OWN' | 'ALL'>('ALL');
 
 watch(() => query.value, async () => await finds.refresh());
@@ -33,7 +33,7 @@ const preview = computed(() => query.value.length > 10 ? query.value.slice(0, 10
 
 const finds = usePageable<SearchItem>(
     async p => {
-        const { playlists: pagePlaylists, tracks: pageTracks } = (await search.get('/api/search', {
+        const data = (await search.get('/api/search', {
             params: {
                 q: query.value,
                 type: 'ALL',
@@ -45,34 +45,31 @@ const finds = usePageable<SearchItem>(
             }
         })).data;
 
+        console.log(data);
+
+        const pagePlaylists = data.playlists;
+        const pageTracks = data.tracks;
+        const pageUsers = data.users;
+
         const playlists = pagePlaylists.content;
         const tracks = pageTracks.content;
-        const result: SearchItem[] = [];
+        const users = pageUsers.content;
 
-        let i = 0;
-        let j = 0;
+        const result: SearchItem[] = [
+            ...playlists.map((e: Playlist) => ({ type: 'playlist', value: e })),
+            ...tracks.map((e: Track) => ({ type: 'track', value: e })),
+            ...users.map((e: User) => ({ type: 'user', value: e }))
+        ];
 
-        while (i < playlists.length && j < tracks.length) {
-            const rem1 = playlists.length - i;
-            const rem2 = tracks.length - j;
-
-            if (Math.random() < rem1 / (rem1 + rem2)) {
-                result.push({ type: 'playlist', value: playlists[i++] });
-            } else {
-                result.push({ type: 'track', value: tracks[j++] });
-            }
-        }
-
-        while (i < playlists.length) result.push({ type: 'playlist', value: playlists[i++] });
-        while (j < tracks.length) result.push({ type: 'track', value: tracks[j++] });
+        result.sort((a, b) => new Date(b.value.updatedAt).getTime() - new Date(a.value.updatedAt).getTime());
 
         return {
             content: result,
             page: {
-                size:          pagePlaylists.page.size + pagePlaylists.page.size,
+                size:          pagePlaylists.page.size + pagePlaylists.page.size + pageUsers.page.size,
                 number:        pageTracks.page.number,
-                totalElements: pageTracks.page.totalElements + pagePlaylists.page.totalElements,
-                totalPages:    Math.max(pageTracks.page.totalPages, pagePlaylists.page.totalPages)
+                totalElements: pageTracks.page.totalElements + pagePlaylists.page.totalElements + pageUsers.page.totalElements,
+                totalPages:    Math.max(pageTracks.page.totalPages, pagePlaylists.page.totalPages, pageUsers.page.totalPages)
             }
         } as Page<SearchItem>
     },
@@ -92,7 +89,9 @@ watch(() =>
             items.value = finds.items.value;
         } else {
             items.value = finds.items.value.filter(e =>
-                type.value === 'PLAYLISTS' ? e.type === 'playlist' : e.type === 'track');
+                type.value === 'PLAYLISTS' && e.type === 'playlist' ||
+                type.value === 'TRACKS' && e.type === 'track' ||
+                type.value === 'USERS' && e.type === 'user');
         }
     }
 );
@@ -197,37 +196,22 @@ function onDisableSearch(event: any) {
                     >
                         Плейлисты
                     </Button>
+                    <Button
+                        :variant="type === 'USERS' ? 'default' : 'secondary'"
+                        class="rounded-full"
+                        @click="type = 'USERS'"
+                    >
+                        Исполнители
+                    </Button>
                 </div>
             </Transition>
         </div>
         <AnimateGroup class="relative w-full min-w-0 p-3">
-            <RouterLink
+            <SearchListCard
                 v-for="item in items"
-                :to="{ name: item.type === 'playlist' ? 'Playlist' : 'Profile', params: { id: item.value.id } }"
                 :key="item.value.id"
-                custom
-                v-slot="{ navigate }"
-            >
-                <ListCard
-                    :type="item.type"
-                    :playlist="item.type === 'playlist' ? item.value : undefined"
-                    :track="item.type === 'track' ? item.value : undefined"
-                    show-playing
-                    @click="navigate()"
-                >
-                    <Badge variant="secondary">
-                        {{ item.type === 'playlist' ? 'Плейлист' : 'Композиция' }}
-                    </Badge>
-                    <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        class="rounded-full mr-2"
-                        @click.prevent="() => {}"
-                    >
-                        <EllipsisIcon/>
-                    </Button>
-                </ListCard>
-            </RouterLink>
+                :item="item"
+            />
         </AnimateGroup>
     </PageView>
 </template>

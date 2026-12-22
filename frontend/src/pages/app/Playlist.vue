@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    CircleDotIcon,
     PlayIcon,
     ShareIcon,
     Clock8Icon,
@@ -43,6 +44,7 @@ import {useRoute} from "vue-router";
 import {cn} from "cn";
 import {client} from "@/api/axios.ts";
 import {useSynced} from "@/composable/useSynced.ts";
+import {Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle} from "@/components/ui/empty";
 
 const playlistService = usePlaylist();
 const userService = useUser();
@@ -489,7 +491,20 @@ async function onExtractColors(url: string) {
             </Table>
         </div>
         <div v-else>
-            Плейлист пока что пуст
+            <Empty>
+                <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                        <CircleDotIcon/>
+                    </EmptyMedia>
+                    <EmptyTitle>Плейлист пока что пуст</EmptyTitle>
+                    <EmptyDescription v-if="!my">Дождитесь, пока автор добавит треки</EmptyDescription>
+                </EmptyHeader>
+                <EmptyContent v-if="my">
+                    <Button variant="secondary" class="light rounded-full" @click="adding = true">
+                        <PlusIcon/> Добавить
+                    </Button>
+                </EmptyContent>
+            </Empty>
         </div>
     </PageView>
 </template>
