@@ -24,17 +24,16 @@ public class TrackStreamingController {
     private final TrackRepository trackRepository;
 
     @GetMapping("/upload-link")
-    public ResponseEntity<Map<String, String>> getUploadLink(@RequestParam String fileName) {
+    public ResponseEntity<Map<String, String>> getUploadLink(@RequestParam String filename) {
         UUID userId = userProvider.getCurrentUserId();
         String bucket = userBucket(userId);
-        String objectKey = "tracks/%s/%s".formatted(UUID.randomUUID(), sanitizeFileName(fileName));
+        String objectKey = "tracks/%s/%s".formatted(UUID.randomUUID(), sanitizeFileName(filename));
 
         URL uploadUrl = storageService.presignPut(bucket, objectKey, Duration.ofMinutes(15));
 
         return ResponseEntity.ok(Map.of(
-                "uploadUrl", uploadUrl.toString(),
-                // в audio_url кладём "bucket/key" — как раньше
-                "fileKey", bucket + "/" + objectKey
+                "url", uploadUrl.toString(),
+                "key", bucket + "/" + objectKey
         ));
     }
 

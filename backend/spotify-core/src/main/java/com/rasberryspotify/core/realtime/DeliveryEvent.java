@@ -12,6 +12,10 @@ import lombok.Setter;
 public class DeliveryEvent {
     private Type type;
 
+    public static DeliveryEvent type(Type type) {
+        return new DeliveryEvent(type);
+    }
+
     public enum Type {
         PLAYLIST_UPDATE,
         PLAYLIST_CREATE,

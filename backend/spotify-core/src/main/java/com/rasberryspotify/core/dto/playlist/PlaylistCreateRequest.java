@@ -22,7 +22,7 @@ public class PlaylistCreateRequest {
     private String description;
 
     @Size(max = 512, message = "Cover URL must be at most 512 characters")
-    private String coverArt;
+    private String coverKey;
 
     @Pattern(
             regexp = "public|private|unlisted",

@@ -6,12 +6,10 @@ import java.util.UUID;
 
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class TagResponse {
-
     private UUID id;
     private String name;
-
 }
