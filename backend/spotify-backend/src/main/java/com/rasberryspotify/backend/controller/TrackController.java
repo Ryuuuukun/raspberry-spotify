@@ -39,7 +39,7 @@ public class TrackController {
     @GetMapping("/{id}")
     public ResponseEntity<TrackResponse> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(
-                trackService.getById(id, userProvider.getCurrentUserId()));
+                trackService.getById(id, userProvider.getCurrentUserId(), userProvider.isAdmin()));
     }
 
     @PutMapping("/{id}")
@@ -47,12 +47,12 @@ public class TrackController {
             @PathVariable UUID id,
             @Valid @RequestBody TrackUpdateRequest request) {
         return ResponseEntity.ok(
-                trackService.update(id, userProvider.getCurrentUserId(), request));
+                trackService.update(id, userProvider.getCurrentUserId(), userProvider.isAdmin(), request));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Boolean> delete(@PathVariable UUID id) {
-        return ResponseEntity.ok(
-                trackService.delete(id, userProvider.getCurrentUserId()));
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        trackService.delete(id, userProvider.getCurrentUserId(), userProvider.isAdmin());
+        return ResponseEntity.noContent().build();
     }
 }

@@ -57,6 +57,7 @@ public class SearchService {
     @Transactional(readOnly = true)
     public SearchResponse search(
             UUID currentUserId,
+            boolean isAdmin,
             String query,
             SearchType type,
             SearchScope scope,
@@ -74,13 +75,13 @@ public class SearchService {
 
         if (effectiveType == SearchType.ALL || effectiveType == SearchType.TRACKS) {
             tracks = trackRepository
-                    .findAll(trackSpecification(currentUserId, cleanQuery, effectiveScope), pageable)
+                    .findAll(trackSpecification(currentUserId, isAdmin, cleanQuery, effectiveScope), pageable)
                     .map(trackMapper::toResponse);
         }
 
         if (effectiveType == SearchType.ALL || effectiveType == SearchType.PLAYLISTS) {
             playlists = playlistRepository
-                    .findAll(playlistSpecification(currentUserId, cleanQuery, effectiveScope), pageable)
+                    .findAll(playlistSpecification(currentUserId, isAdmin, cleanQuery, effectiveScope), pageable)
                     .map(playlistMapper::toResponse);
         }
 
@@ -111,16 +112,16 @@ public class SearchService {
         return new SearchResponse(tracks, playlists, tags, genres, users);
     }
 
-    private Specification<Track> trackSpecification(UUID currentUserId, String q, SearchScope scope) {
+    private Specification<Track> trackSpecification(UUID currentUserId, boolean isAdmin, String q, SearchScope scope) {
         return (root, criteriaQuery, cb) -> {
             criteriaQuery.distinct(true);
             List<Predicate> predicates = new ArrayList<>();
 
-            Predicate isOwner = cb.equal(root.get("uploadedBy").get("id"), currentUserId);
             if (scope == SearchScope.OWN) {
-                predicates.add(isOwner);
-            } else {
+                predicates.add(cb.equal(root.get("uploadedBy").get("id"), currentUserId));
+            } else if (!isAdmin) {
                 Predicate isPublic = cb.isTrue(root.get("isPublic"));
+                Predicate isOwner = cb.equal(root.get("uploadedBy").get("id"), currentUserId);
                 predicates.add(cb.or(isPublic, isOwner));
             }
 
@@ -138,16 +139,16 @@ public class SearchService {
         };
     }
 
-    private Specification<Playlist> playlistSpecification(UUID currentUserId, String q, SearchScope scope) {
+    private Specification<Playlist> playlistSpecification(UUID currentUserId, boolean isAdmin, String q, SearchScope scope) {
         return (root, criteriaQuery, cb) -> {
             criteriaQuery.distinct(true);
             List<Predicate> predicates = new ArrayList<>();
 
-            Predicate isOwner = cb.equal(root.get("owner").get("id"), currentUserId);
             if (scope == SearchScope.OWN) {
-                predicates.add(isOwner);
-            } else {
+                predicates.add(cb.equal(root.get("owner").get("id"), currentUserId));
+            } else if (!isAdmin) {
                 Predicate isPublic = cb.equal(root.get("visibility"), "public");
+                Predicate isOwner = cb.equal(root.get("owner").get("id"), currentUserId);
                 predicates.add(cb.or(isPublic, isOwner));
             }
 
@@ -174,6 +175,7 @@ public class SearchService {
             }
 
             if (scope == SearchScope.OWN) {
+
                 var trackSub = query.subquery(UUID.class);
                 var track = trackSub.from(Track.class);
                 var trackTags = track.join("tags");
@@ -198,6 +200,7 @@ public class SearchService {
             return cb.and(predicates.toArray(new Predicate[0]));
         };
     }
+
 
     private Specification<Genre> genreSpecification(String q, UUID currentUserId, SearchScope scope) {
         return (root, query, cb) -> {

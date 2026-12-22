@@ -26,6 +26,8 @@ public class UserResponse {
     private Boolean isPrivate;
     private Boolean isActive;
 
+    private Boolean isActive;
+    
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
 }
