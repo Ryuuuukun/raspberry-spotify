@@ -32,8 +32,11 @@ public class Playlist {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    @Column(name = "cover_art", length = 512)
-    private String coverArt;
+    @Column(name = "cover_key", length = 512)
+    private String coverKey;
+
+    @Column(name = "cover_url", length = 512)
+    private String coverUrl;
 
     @Builder.Default
     @Column(length = 50)

@@ -1,22 +1,28 @@
-import {defineStore} from "pinia";
-import {computed, ref} from "vue";
-import client from "@/api/axios.ts";
 import type {StompSubscription} from "@stomp/stompjs";
+import type {Playlist} from "@/types/playlist.ts";
+
+import {defineStore} from "pinia";
+import {computed, ref, watch} from "vue";
+
+import {search} from "@/api/axios.ts";
 import {socket} from "@/api/websocket.ts";
-import type {Playlist} from "@/types/playlists.ts";
+import type {Pageable} from "@/types/page.ts";
 
 export const useLibraryStore = defineStore('library', () => {
     const pages = ref(new Map<number, Playlist[]>());
     const items = computed(() => Array.from(pages.value.values()).flat() as Playlist[]);
 
-    const pageable = ref({
-        page: 0,
-        size: 20,
+    const query = ref<string>('');
+    watch(query, async () => {
+        clear();
+        await load();
+    });
+
+    const pageable = ref<Pageable & { total: number }>({
+        page:  0,
+        size:  20,
         total: 0,
-        sort: {
-            field: 'title',
-            order: 'asc'
-        }
+        sort:  ''
     });
 
     const state = ref({
@@ -34,16 +40,20 @@ export const useLibraryStore = defineStore('library', () => {
     ) {
         state.value.loading = true;
         try {
-            const { data } = await client.get('/api/playlists/owner', {
+            const response = (await search.get('/api/search', {
                 params: {
+                    q: query.value,
+                    type: 'PLAYLISTS',
+                    scope: 'OWN',
+
                     page,
                     size,
-                    sort: `${pageable.value.sort.field},${pageable.value.sort.order}`
+                    sort: pageable.value.sort
                 }
-            });
+            })).data.playlists;
 
-            pages.value.set(page, data.content);
-            pageable.value.total = data.page.totalPages;
+            pages.value.set(page, response.content);
+            pageable.value.total = response.page.totalPages;
         } catch (error) {
             throw error;
         } finally {
@@ -57,9 +67,8 @@ export const useLibraryStore = defineStore('library', () => {
         }
     }
 
-    async function changeSort(field: string, order: string) {
-        pageable.value.sort.field = field;
-        pageable.value.sort.order = order;
+    async function changeSort(sort: string) {
+        pageable.value.sort = sort;
         pageable.value.page = 0;
 
         clear();
@@ -84,18 +93,19 @@ export const useLibraryStore = defineStore('library', () => {
     let subscription: StompSubscription | undefined = undefined;
 
     async function startSync() {
+        if (subscription) return;
         subscription = socket.subscribe('/user/queue/library', _ => {
-             if (synchronizing) {
-                 pending.value = true;
-             } else {
-                 if (timer) clearTimeout(timer);
-                 timer = setTimeout(() => {
-                     synchronize()
-                         .catch(error => {
-                             console.error('Library sync failed: ', error);
-                         });
-                 }, 120);
-             }
+            if (synchronizing.value) {
+                pending.value = true;
+            } else {
+                if (timer) clearTimeout(timer);
+                timer = setTimeout(() => {
+                    synchronize()
+                        .catch(error => {
+                            console.error('Library sync failed: ', error);
+                        });
+                    }, 120);
+            }
         });
     }
 
@@ -151,6 +161,7 @@ export const useLibraryStore = defineStore('library', () => {
     return {
         pages,
         items,
+        query,
 
         state,
         pageable,

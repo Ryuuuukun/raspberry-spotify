@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
     display_name VARCHAR(255),
     bio TEXT,
     avatar_url VARCHAR(512),
+    avatar_key VARCHAR(512),
     is_private BOOLEAN DEFAULT FALSE,
     show_status BOOLEAN DEFAULT TRUE,
     is_active BOOLEAN DEFAULT TRUE,
@@ -34,7 +35,8 @@ CREATE TABLE IF NOT EXISTS playlists (
     owner_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     title         VARCHAR(255) NOT NULL,
     description   TEXT,
-    cover_art     VARCHAR(512),
+    cover_key     VARCHAR(512),
+    cover_url     VARCHAR(512),
     visibility    VARCHAR(20) NOT NULL DEFAULT 'public'
                   CHECK (visibility IN ('public', 'private', 'unlisted')),
     created_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -89,3 +91,36 @@ CREATE TABLE IF NOT EXISTS playlist_tags (
     tag_id      UUID NOT NULL REFERENCES tags(id)      ON DELETE CASCADE,
     PRIMARY KEY (playlist_id, tag_id)
 );
+
+CREATE TABLE IF NOT EXISTS library_items (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+
+    playlist_id UUID REFERENCES playlists(id) ON DELETE CASCADE,
+    artist_id   UUID REFERENCES users(id) ON DELETE CASCADE,
+
+    type        VARCHAR(20) NOT NULL CHECK (type IN ('PLAYLIST', 'ARTIST')),
+    pined       BOOLEAN DEFAULT FALSE,
+
+    added_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT chk_library_item_target CHECK (
+        (type = 'PLAYLIST' AND playlist_id IS NOT NULL AND artist_id IS NULL) OR
+        (type = 'ARTIST' AND artist_id IS NOT NULL AND playlist_id IS NULL)
+    )
+);
+
+CREATE INDEX IF NOT EXISTS idx_library_items_user_feed
+ON library_items (user_id, pined DESC, added_at DESC);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_library_items_unique_user_playlist
+ON library_items (user_id, playlist_id)
+WHERE playlist_id IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_library_items_unique_user_artist
+ON library_items (user_id, artist_id)
+WHERE artist_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_library_items_playlist_id ON library_items (playlist_id) WHERE playlist_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_library_items_artist_id ON library_items (artist_id) WHERE artist_id IS NOT NULL;

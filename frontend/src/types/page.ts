@@ -1,7 +1,7 @@
 export interface Pageable {
     page: number;
     size: number;
-    sort: string;
+    sort: string | string[];
 }
 
 export interface Page<T> {

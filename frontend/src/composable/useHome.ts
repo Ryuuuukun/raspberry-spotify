@@ -1,9 +1,9 @@
-import {ref} from "vue";
+import {reactive, ref} from "vue";
 
-const hideLibrary = ref(false);
+const openQueue = ref(false);
 
 export function useHome() {
-    return {
-        hideLibrary
-    };
+    return reactive({
+        openQueue,
+    });
 }

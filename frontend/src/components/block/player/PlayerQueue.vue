@@ -3,6 +3,7 @@ import {Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger} from "@
 import {usePlayerStore} from "@/stores/player.ts";
 
 const player = usePlayerStore();
+
 </script>
 
 <template>
@@ -15,9 +16,7 @@ const player = usePlayerStore();
                 <DrawerTitle>Очередь</DrawerTitle>
             </DrawerHeader>
             <div class="p-4">
-                <p class="text-lg font-bold">Сейчас играет</p>
 
-                <p class="text-lg font-bold">Далее</p>
             </div>
         </DrawerContent>
     </Drawer>

@@ -11,7 +11,7 @@
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
-    "@lucide/vue": "^1.89.0",
+    "@lucide/vue": "^1.91.0",
     "@stomp/stompjs": "^7.5.0",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/vue-table": "^9.3.1",
@@ -21,6 +21,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cn": "^0.5.2",
+    "colorthief": "^3.5.0",
     "custom-vue-scrollbar": "^0.0.8",
     "howler": "^2.2.4",
     "keycloak-js": "^26.2.4",

@@ -1,6 +1,6 @@
 package com.rasberryspotify.search.security;
 
-import com.rasberryspotify.core.services.UserService;
+import com.rasberryspotify.core.services.UserSyncService;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
@@ -19,16 +19,16 @@ import java.util.stream.Stream;
 @Component
 public class KeycloakRoleConverter implements Converter<Jwt, AbstractAuthenticationToken> {
     private final JwtGrantedAuthoritiesConverter defaultAuthoritiesConverter;
-    private final UserService userService;
+    private final UserSyncService userSyncService;
 
-    public KeycloakRoleConverter(UserService userService) {
+    public KeycloakRoleConverter(UserSyncService userSyncService) {
         this.defaultAuthoritiesConverter = new JwtGrantedAuthoritiesConverter();
-        this.userService = userService;
+        this.userSyncService = userSyncService;
     }
 
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
-        this.userService.synchronizeUser(jwt);
+        this.userSyncService.synchronize(jwt);
 
         Collection<GrantedAuthority> authorities = this.defaultAuthoritiesConverter.convert(jwt);
 

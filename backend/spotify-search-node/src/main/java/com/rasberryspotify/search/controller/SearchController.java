@@ -29,6 +29,7 @@ public class SearchController {
     ) {
         return ResponseEntity.ok(searchService.search(
                 userProvider.getCurrentUserId(),
+                userProvider.isAdmin(),
                 q,
                 type,
                 scope,

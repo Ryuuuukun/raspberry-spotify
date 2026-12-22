@@ -36,11 +36,10 @@ import {
     DialogTitle
 } from "@/components/ui/dialog";
 import {Table, TableBody, TableRow, TableCell, TableHead, TableHeader} from "@/components/ui/table";
-import {Skeleton} from "@/components/ui/skeleton";
 import {Button} from "@/components/ui/button";
 import {Badge} from "@/components/ui/badge";
 
-import UploadMarkSelect from "@/components/view/app/upload/UploadMarkSelect.vue";
+import SelectMarker from "@/components/view/app/SelectMarker.vue";
 
 import type {Track, TrackUpdate} from "@/types/track.ts";
 import type {Pageable} from "@/types/page.ts";
@@ -52,6 +51,7 @@ import {useGenre} from "@/api/services/genre.ts";
 import {useTrack} from "@/api/services/track.ts";
 import {onMounted, ref, watch} from "vue";
 import {Input} from "@/components/ui/input";
+import Cover from "@/components/view/app/Cover.vue";
 
 const trackService = useTrack();
 const genreService = useGenre();
@@ -246,7 +246,7 @@ async function onCreateMark() {
                 <TableBody>
                     <TableRow v-for="track in tracks">
                         <TableCell class="w-px text-center">
-                            <Skeleton class="size-10 rounded-md mx-auto"/>
+                            <Cover class="size-10 mx-auto" :src="track.coverArt"/>
                         </TableCell>
                         <TableCell>
                             <p>{{ track.title }}</p>
@@ -265,7 +265,7 @@ async function onCreateMark() {
                             <p>{{ onFormatDate(track.updatedAt) }}</p>
                         </TableCell>
                         <TableCell class="max-w-40">
-                            <UploadMarkSelect
+                            <SelectMarker
                                 v-model="track.tags"
                                 :data="tags"
                                 placeholder="Выберите теги..."
@@ -274,7 +274,7 @@ async function onCreateMark() {
                             />
                         </TableCell>
                         <TableCell class="max-w-40">
-                            <UploadMarkSelect
+                            <SelectMarker
                                 v-model="track.genres"
                                 :data="genres"
                                 placeholder="Выберите жанры..."
