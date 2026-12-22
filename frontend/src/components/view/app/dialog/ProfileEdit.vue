@@ -73,7 +73,7 @@ const onSubmit = handleSubmit(async values => {
             avatarKey: avatarKey
         });
     } finally {
-
+        open.value = false;
     }
 });
 
@@ -181,7 +181,7 @@ function onClearAvatar() {
                 </Field>
                 <div class="min-h-0 flex-1"/>
                 <Field>
-                    <Button type="submit" variant="secondary" class="bg-blue-600 hover:bg-blue-700" @click="open = false">
+                    <Button type="submit" variant="secondary" class="bg-blue-600 hover:bg-blue-700">
                         Сохранить
                     </Button>
                 </Field>

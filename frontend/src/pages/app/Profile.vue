@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {SparklesIcon, EyeOffIcon, PenIcon} from '@lucide/vue';
+import {SparklesIcon, EyeOffIcon, PenIcon, UserRoundPlusIcon} from '@lucide/vue';
 import {Tooltip, TooltipTrigger, TooltipContent} from "@/components/ui/tooltip";
 import {PageView} from "@/components/ui/page-view";
 import {Button} from "@/components/ui/button";
@@ -17,23 +17,21 @@ import {getPaletteSync} from "colorthief";
 import {useRoute} from "vue-router";
 import {cn} from "cn";
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from "@/components/ui/dialog";
+import {client} from "@/api/axios.ts";
 
 const userService = useUser();
 const route = useRoute();
 const auth = useAuthStore();
 
 const user = ref<User | null>(null);
+const subscribe = ref(false);
 const me = ref(false);
+
 
 const editing = ref(false);
 const color = ref<string | undefined>(undefined);
 
-watch(() => route.params.id, async value => {
-    if (value) {
-        user.value = await userService.get(value as string);
-        me.value = user.value.keycloakId === auth.user?.id;
-    }
-});
+watch(() => route.params.id, onUpdatePage);
 
 watch(() => user.value, async value => {
     if (value && value.avatarUrl) {
@@ -41,10 +39,17 @@ watch(() => user.value, async value => {
     }
 });
 
-onMounted(async () => {
+onMounted(onUpdatePage);
+
+async function onUpdatePage() {
     user.value = await userService.get(route.params.id as string);
     me.value = user.value.keycloakId === auth.user?.id;
-});
+    try {
+        subscribe.value = (await client.get(`/api/library/${user.value.id}`)).data;
+    } catch (e) {
+        subscribe.value = false;
+    }
+}
 
 async function onChangePrivacy() {
     if (user.value && me.value) {
@@ -85,6 +90,18 @@ async function onExtractColors(url: string) {
         color.value = selected.colorObj.css('rgb');
     } catch (e) {
         console.error(e);
+    }
+}
+
+async function onChangeSubscribe() {
+    if (user.value && !me.value) {
+        if (subscribe.value) {
+            await client.delete(`/api/library/artist/${user.value.id}`);
+            subscribe.value = false;
+        } else {
+            await client.post(`/api/library/artist/${user.value.id}`);
+            subscribe.value = true;
+        }
     }
 }
 </script>
@@ -163,6 +180,30 @@ async function onExtractColors(url: string) {
                     />
                 </DialogContent>
             </Dialog>
+        </div>
+        <div v-else-if="user" class="flex items-center gap-3 p-5">
+            <Tooltip>
+                <TooltipTrigger>
+                    <Button
+                        variant="secondary"
+                        :class="cn(
+                            'rounded-full',
+                            subscribe && 'bg-blue-600 hover:bg-blue-700'
+                        )"
+                        @click="onChangeSubscribe"
+                    >
+                        <template v-if="subscribe">
+                            <SparklesIcon/> Подписаны
+                        </template>
+                        <template v-else>
+                            <UserRoundPlusIcon/> Подписаться
+                        </template>
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" class="text-foreground bg-muted-foreground/30 backdrop-blur-2xl shadow-2xl">
+                    {{ subscribe ? 'Отписаться от ' + (user.displayName ?? user.username) : 'Подписаться на ' + (user.displayName ?? user.username) }}
+                </TooltipContent>
+            </Tooltip>
         </div>
     </PageView>
 </template>

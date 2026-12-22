@@ -21,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 @Service
 @RequiredArgsConstructor
@@ -40,6 +42,16 @@ public class LibraryService {
     }
 
     @Transactional(readOnly = true)
+    public Boolean hasPlaylist(UUID userId, UUID playlistId) {
+        return libraryItemRepository.existsByUserIdAndPlaylistId(userId, playlistId);
+    }
+
+    @Transactional(readOnly = true)
+    public Boolean hasArtist(UUID userId, UUID artistId) {
+        return libraryItemRepository.existsByUserIdAndArtistId(userId, artistId);
+    }
+
+    @Transactional(readOnly = true)
     public Page<LibraryItemResponse> getLibrary(User user, Pageable pageable) {
         return libraryItemRepository.findAllByUserId(user.getId(), pageable)
                 .map(libraryItemMapper::toResponse);
@@ -51,11 +63,12 @@ public class LibraryService {
                 .orElseThrow(() -> new NotFoundException("User was not found."));
         var playlist = playlistRepository.findById(playlistId)
                 .orElseThrow(() -> new NotFoundException("Playlist was not found."));
+        addPlaylist(user, playlist);
     }
 
     @Transactional
     public void addPlaylist(User user, Playlist playlist) {
-        if (!libraryItemRepository.existsByUserIdAndPlaylistId(user.getId(), playlist.getId())) {
+        if (!hasPlaylist(user.getId(), playlist.getId())) {
             libraryItemRepository.save(LibraryItem.builder()
                     .user(user)
                     .playlist(playlist)
@@ -67,16 +80,21 @@ public class LibraryService {
     }
 
     @Transactional
-    public void addArtist(UUID userId, UUID artistId, Pageable pageable) {
+    public void addArtist(UUID userId, UUID artistId) {
         var user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("User was not found."));
         var artist = userRepository.findById(artistId)
                 .orElseThrow(() -> new NotFoundException("Artist was not found."));
+        addArtist(user, artist);
     }
 
     @Transactional
-    public void addArtist(User user, User artist, Pageable pageable) {
-        if (!libraryItemRepository.existsByUserIdAndArtistId(user.getId(), artist.getId())) {
+    public void addArtist(User user, User artist) {
+        if (user.getId().equals(artist.getId())) {
+            throw new IllegalArgumentException("A user cannot subscribe to themselves.");
+        }
+
+        if (!hasArtist(user.getId(), artist.getId())) {
             libraryItemRepository.save(LibraryItem.builder()
                     .user(user)
                     .artist(artist)
@@ -109,16 +127,40 @@ public class LibraryService {
     }
 
     @Transactional
-    public void deleteItem(UUID userId, UUID itemId) {
-        deleteItem(userRepository.findById(userId)
-                .orElseThrow(() -> new NotFoundException("User was not found.")), itemId);
+    public void deleteItemByPlaylist(UUID userId, UUID playlistId) {
+        deleteItemByPlaylist(userRepository
+                .findById(userId).orElseThrow(() -> new NotFoundException("User was not found.")), playlistId);
+    }
+
+    @Transactional
+    public void deleteItemByPlaylist(User user, UUID playlistId) {
+        deleteItem(user, () -> libraryItemRepository
+                .findByUserIdAndPlaylistId(user.getId(), playlistId)
+                .orElseThrow(() -> new NotFoundException("Item was not found.")));
+    }
+
+    @Transactional
+    public void deleteItemByArtist(UUID userId, UUID artistId) {
+        deleteItemByArtist(userRepository
+                .findById(userId).orElseThrow(() -> new NotFoundException("User was not found.")), artistId);
+    }
+
+    @Transactional
+    public void deleteItemByArtist(User user, UUID artistId) {
+        deleteItem(user, () -> libraryItemRepository
+                .findByUserIdAndArtistId(user.getId(), artistId)
+                .orElseThrow(() -> new NotFoundException("Item was not found.")));
     }
 
     @Transactional
     public void deleteItem(User user, UUID itemId) {
-        var item = libraryItemRepository.findById(itemId)
-                .orElseThrow(() -> new NotFoundException("Item was not found."));
+        deleteItem(user, () -> libraryItemRepository.findById(itemId)
+                .orElseThrow(() -> new NotFoundException("Item was not found.")));
+    }
 
+    @Transactional
+    protected void deleteItem(User user, Supplier<LibraryItem> consumer) {
+        var item = consumer.get();
         if (!item.getUser().getId().equals(user.getId())) {
             throw new AccessDeniedException("The library does not belong to the user.");
         }

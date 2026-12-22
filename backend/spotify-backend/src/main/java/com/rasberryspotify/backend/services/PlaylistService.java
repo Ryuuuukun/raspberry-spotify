@@ -37,7 +37,6 @@ public class PlaylistService {
     private final TagRepository tagRepository;
 
     private final DeliveryEventPublisher eventPublisher;
-    private final CurrentUserProvider currentUserProvider;
     private final LibraryService libraryService;
 
     private final PlaylistMapper playlistMapper;

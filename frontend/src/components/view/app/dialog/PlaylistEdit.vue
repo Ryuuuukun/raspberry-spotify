@@ -49,7 +49,7 @@ const {
     validationSchema: toTypedSchema(schema),
     initialValues: {
         title:       playlist.value.title,
-        description: playlist.value.description
+        description: playlist.value.description ?? ''
     }
 });
 
@@ -94,6 +94,8 @@ const onSubmit = handleSubmit(async values => {
             tagIds: selectedTags.value.map(e => e.id),
             genreIds: selectedGenres.value.map(e => e.id)
         });
+
+        open.value = false;
     } catch (e) {
         console.error(e);
     }
@@ -219,7 +221,7 @@ function onClearCover() {
                     </Field>
                 </div>
                 <Field>
-                    <Button type="submit" variant="secondary" class="bg-blue-600 hover:bg-blue-700" @click="open = false">
+                    <Button type="submit" variant="secondary" class="bg-blue-600 hover:bg-blue-700">
                         Сохранить
                     </Button>
                 </Field>

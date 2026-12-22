@@ -20,7 +20,7 @@ const library = useLibrary();
 
 const ViewOptions = {
     sorts: [
-        { label: 'Недавние', value: 'createdAt' },
+        { label: 'Недавние', value: 'addedAt' },
         { label: 'По алфавиту', value: 'title' },
     ],
     views: [

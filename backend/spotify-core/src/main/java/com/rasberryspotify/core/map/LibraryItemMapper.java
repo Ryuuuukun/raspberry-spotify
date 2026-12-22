@@ -31,7 +31,7 @@ public abstract class LibraryItemMapper {
 
         return switch (item.getType()) {
             case PLAYLIST -> playlistMapper.toResponse(item.getPlaylist());
-            case ARTIST   -> userMapper.toResponse(item.getUser());
+            case ARTIST   -> userMapper.toResponse(item.getArtist());
         };
     }
 }

@@ -39,6 +39,7 @@ import {computed, onMounted, ref, watch} from "vue";
 import {getPaletteSync} from "colorthief";
 import {useRoute} from "vue-router";
 import {cn} from "cn";
+import {client} from "@/api/axios.ts";
 
 const playlistService = usePlaylist();
 const userService = useUser();
@@ -52,6 +53,7 @@ const current = computed(() =>
 watch(() => route.params.id, async value => {
     if (value) {
         playlist.value = await playlistService.get(value as string);
+        await onCheckAdded();
     }
 });
 
@@ -70,6 +72,8 @@ const user = ref<User | null>(null);
 const my = computed<boolean>(() =>
     Boolean(user.value && playlist.value && playlist.value.owner.id === user.value.id));
 
+const added = ref(false);
+
 const editing = ref(false);
 const adding = ref(false);
 
@@ -82,7 +86,30 @@ watch(() => playlist.value, async value => {
 onMounted(async () => {
     playlist.value = await playlistService.get(route.params.id as string);
     user.value = await userService.getMe();
+    await onCheckAdded();
 });
+
+async function onCheckAdded() {
+    try {
+        if (playlist.value) {
+            added.value = (await client.get(`/api/playlist/${playlist.value.id}`)).data;
+        }
+    } catch (e) {
+        added.value = false;
+    }
+}
+
+async function onChangeAdded() {
+    if (playlist.value && !my.value) {
+        if (added.value) {
+            await client.delete(`/api/library/playlist/${playlist.value.id}`);
+            added.value = false;
+        } else {
+            await client.post(`/api/library/playlist/${playlist.value.id}`);
+            added.value = true;
+        }
+    }
+}
 
 function onPlayPlaylist() {
     if (playlist.value) {
@@ -189,8 +216,8 @@ async function onExtractColors(url: string) {
             <div class="space-y-5 z-1">
                 <div class="space-y-2">
                     <p class="text-sm text-muted-foreground">Плейлист</p>
-                    <p class="text-8xl font-black">{{ playlist?.title }}</p>
-                    <p class="pl-1 text-muted-foreground">{{ playlist?.description }}</p>
+                    <p class="lg:text-8xl md:text-6xl text-4xl font-black">{{ playlist?.title }}</p>
+                    <p class="text-sm text-muted-foreground">{{ playlist?.description }}</p>
                 </div>
                 <div class="flex items-center gap-2 pl-1">
                     <Avatar :src="playlist?.owner.avatarUrl" class="size-6"/>
@@ -218,6 +245,15 @@ async function onExtractColors(url: string) {
             <Button class="size-14 rounded-full" @click="onPlayPlaylist" :disabled="!playlist">
                 <PlayIcon v-if="!current || !player.playing" class="size-[60%] translate-x-px fill-black"/>
                 <PauseIcon v-else class="size-[60%]  fill-black"/>
+            </Button>
+            <Button
+                v-if="!my"
+                variant="ghost"
+                size="icon-lg"
+                class="size-12 rounded-full"
+                @click="onChangeAdded"
+            >
+                <CirclePlusIcon :class="cn('size-[40%]', added && 'fill-primary')"/>
             </Button>
             <Button variant="ghost" size="icon-lg" class="size-12 rounded-full" disabled>
                 <ShareIcon class="size-[40%]"/>

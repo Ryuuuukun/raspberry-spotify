@@ -90,7 +90,7 @@ function onPlay() {
         </TooltipTrigger>
         <TooltipContent side="right" :side-offset="8" class="bg-muted/50 backdrop-blur-2xl shadow-2xl">
             <p class="font-semibold text-base text-foreground" :class="{ 'text-primary': current }">{{ title }}</p>
-            <p class="font-normal text-base text-muted-foreground">{{ author?.username }}</p>
+            <p class="text-sm text-muted-foreground">Плейлист &bull; {{ author?.username }}</p>
         </TooltipContent>
     </Tooltip>
 </template>

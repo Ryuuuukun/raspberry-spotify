@@ -17,12 +17,15 @@ export function useLibrary() {
                 page: pageable.page,
                 size: pageable.size,
                 sort: pageable.sort
+            },
+            paramsSerializer: {
+                indexes: null
             }
         })).data,
         {
             page: 0,
             size: 30,
-            sort: 'addedAt,desc'
+            sort: ['pined,desc', 'addedAt,desc']
         }
     );
 
