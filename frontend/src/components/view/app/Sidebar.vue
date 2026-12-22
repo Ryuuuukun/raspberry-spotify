@@ -6,7 +6,7 @@ import {
     DropdownMenuItem,
     DropdownMenuSeparator
 } from "@/components/ui/dropdown-menu";
-import {PlusIcon, SearchIcon, LibraryIcon, UserRoundIcon, CircleUserRoundIcon, SettingsIcon, LogOutIcon} from "@lucide/vue";
+import {PlusIcon, SearchIcon, LibraryIcon, UserRoundIcon, CircleUserRoundIcon, LogOutIcon} from "@lucide/vue";
 import {Tooltip, TooltipTrigger, TooltipContent} from "@/components/ui/tooltip";
 import {ScrollArea} from "@/components/ui/scroll-area";
 import {Button} from "@/components/ui/button";
@@ -21,11 +21,12 @@ import CoverCard from "@/components/view/app/cards/CoverCard.vue";
 import Avatar from "@/components/view/app/Avatar.vue";
 
 import {useAuthStore} from "@/stores/auth.ts";
+import {useLibrary} from "@/composable/useLibrary.ts";
+import {useUser} from "@/api/services/users.ts";
+
 import {onMounted, onUnmounted, ref} from "vue";
 import {useRoute} from "vue-router";
-import {useLibrary} from "@/composable/useLibrary.ts";
 import {cn} from "cn";
-import {useUser} from "@/api/services/users.ts";
 
 const userService = useUser();
 const auth = useAuthStore();
@@ -66,9 +67,6 @@ onUnmounted(() => {
                             <CircleUserRoundIcon/> Профиль
                         </DropdownMenuItem>
                     </RouterLink>
-                    <DropdownMenuItem>
-                        <SettingsIcon/> Настройки
-                    </DropdownMenuItem>
                     <DropdownMenuSeparator/>
                     <DropdownMenuItem variant="destructive" @click="auth.logout">
                         <LogOutIcon/> Выйти

@@ -8,7 +8,9 @@ import {
     PauseIcon,
     PenIcon,
     PlusIcon,
-    EyeOffIcon, SparklesIcon
+    EyeOffIcon,
+    SparklesIcon,
+    CheckIcon
 } from '@lucide/vue';
 import {DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem} from "@/components/ui/dropdown-menu";
 import {Drawer, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle} from "@/components/ui/drawer";
@@ -35,11 +37,12 @@ import {usePlayerStore} from "@/stores/player.ts";
 import {usePlaylist} from "@/api/services/playlist.ts";
 import {useUser} from "@/api/services/users.ts";
 
-import {computed, onMounted, ref, watch} from "vue";
+import {computed, onMounted, onUnmounted, ref, watch} from "vue";
 import {getPaletteSync} from "colorthief";
 import {useRoute} from "vue-router";
 import {cn} from "cn";
 import {client} from "@/api/axios.ts";
+import {useSynced} from "@/composable/useSynced.ts";
 
 const playlistService = usePlaylist();
 const userService = useUser();
@@ -49,13 +52,6 @@ const player = usePlayerStore();
 
 const current = computed(() =>
     Boolean(player.playlist?.id && player.playlist.id === playlist.value?.id));
-
-watch(() => route.params.id, async value => {
-    if (value) {
-        playlist.value = await playlistService.get(value as string);
-        await onCheckAdded();
-    }
-});
 
 const playlist = ref<Playlist | null>(null);
 const tracks = computed<(Track & { addedAt: string })[]>(() => {
@@ -77,6 +73,10 @@ const added = ref(false);
 const editing = ref(false);
 const adding = ref(false);
 
+let synchronize: any = null;
+
+watch(() => route.params.id, async () => await onUpdatePage());
+
 watch(() => playlist.value, async value => {
     if (value && value.coverUrl) {
         await onExtractColors(value.coverUrl);
@@ -84,15 +84,33 @@ watch(() => playlist.value, async value => {
 });
 
 onMounted(async () => {
-    playlist.value = await playlistService.get(route.params.id as string);
     user.value = await userService.getMe();
-    await onCheckAdded();
+    await onUpdatePage();
 });
+
+onUnmounted(() => {
+    if (synchronize) synchronize.stop();
+});
+
+async function onUpdatePage() {
+    playlist.value = await playlistService.get(route.params.id as string);
+    await onCheckAdded();
+
+    if (synchronize) synchronize.stop();
+    synchronize = useSynced<Playlist | null>({
+        destination: `/queue/playlist/${route.params.id}`,
+        target: playlist,
+        enabled: false,
+        debounceMs: 150,
+        update: async () => await playlistService.get(route.params.id as string)
+    });
+    synchronize.start();
+}
 
 async function onCheckAdded() {
     try {
         if (playlist.value) {
-            added.value = (await client.get(`/api/playlist/${playlist.value.id}`)).data;
+            added.value = (await client.get(`/api/library/${playlist.value.id}`)).data;
         }
     } catch (e) {
         added.value = false;
@@ -149,11 +167,11 @@ function toFormatTime(seconds: number) {
 }
 
 function onFormatDate(date: string) {
-    return new Date(date).toLocaleDateString("ru-RU", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        timeZone: "Europe/Moscow"
+    return new Date(date).toLocaleDateString('ru-RU', {
+        day:      'numeric',
+        month:    'long',
+        year:     'numeric',
+        timeZone: 'Europe/Moscow'
     });
 }
 
@@ -215,7 +233,7 @@ async function onExtractColors(url: string) {
             </Rotate>
             <div class="space-y-5 z-1">
                 <div class="space-y-2">
-                    <p class="text-sm text-muted-foreground">Плейлист</p>
+                    <p class="text-sm text-foreground/50">Плейлист</p>
                     <p class="lg:text-8xl md:text-6xl text-4xl font-black">{{ playlist?.title }}</p>
                     <p class="text-sm text-muted-foreground">{{ playlist?.description }}</p>
                 </div>
@@ -242,24 +260,50 @@ async function onExtractColors(url: string) {
         </div>
 
         <div class="flex items-center gap-3 px-5 py-5">
-            <Button class="size-14 rounded-full" @click="onPlayPlaylist" :disabled="!playlist">
-                <PlayIcon v-if="!current || !player.playing" class="size-[60%] translate-x-px fill-black"/>
-                <PauseIcon v-else class="size-[60%]  fill-black"/>
-            </Button>
-            <Button
-                v-if="!my"
-                variant="ghost"
-                size="icon-lg"
-                class="size-12 rounded-full"
-                @click="onChangeAdded"
-            >
-                <CirclePlusIcon :class="cn('size-[40%]', added && 'fill-primary')"/>
-            </Button>
-            <Button variant="ghost" size="icon-lg" class="size-12 rounded-full" disabled>
-                <ShareIcon class="size-[40%]"/>
-            </Button>
+            <Tooltip :delay-duration="500">
+                <TooltipTrigger>
+                    <Button
+                        class="size-14 rounded-full"
+                        :disabled="!playlist || !tracks.length"
+                        @click="onPlayPlaylist"
+                    >
+                        <PlayIcon v-if="!current || !player.playing" class="size-[60%] translate-x-px fill-black"/>
+                        <PauseIcon v-else class="size-[60%]  fill-black"/>
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top" class="text-foreground bg-muted-foreground/30 backdrop-blur-2xl shadow-2xl">
+                    {{ current && player.playing ? 'Пауза' : 'Слушать' }}
+                </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+                <TooltipTrigger>
+                    <Button
+                        v-if="!my"
+                        variant="secondary"
+                        size="icon"
+                        class="rounded-full"
+                        :class="cn(added && 'bg-primary hover:bg-green-700')"
+                        @click="onChangeAdded"
+                    >
+                        <PlusIcon v-if="!added"/>
+                        <CheckIcon v-else class="stroke-background"/>
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top" class="text-foreground bg-muted-foreground/30 backdrop-blur-2xl shadow-2xl">
+                    {{ added ? 'Удалить из медиатеки' : 'Добавить в медиатеку' }}
+                </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+                <TooltipTrigger>
+                    <Button variant="secondary" size="icon" class="rounded-full">
+                        <ShareIcon/>
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top" class="text-foreground bg-muted-foreground/30 backdrop-blur-2xl shadow-2xl">
+                    Поделиться
+                </TooltipContent>
+            </Tooltip>
         </div>
-
         <div class="flex gap-2 px-5" v-if="playlist && my">
             <Tooltip>
                 <TooltipTrigger>
@@ -332,7 +376,7 @@ async function onExtractColors(url: string) {
             </Dialog>
         </div>
 
-        <div class="p-5">
+        <div v-if="tracks.length" class="p-5">
             <Table>
                 <TableHeader class="after:content-[''] after:block after:h-3">
                     <TableRow class="hover:bg-transparent">
@@ -443,6 +487,9 @@ async function onExtractColors(url: string) {
                     </TableRow>
                 </TableBody>
             </Table>
+        </div>
+        <div v-else>
+            Плейлист пока что пуст
         </div>
     </PageView>
 </template>

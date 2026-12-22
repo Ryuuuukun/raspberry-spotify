@@ -1,57 +1,66 @@
 import SockJS from 'sockjs-client';
-import {Client, type IMessage, type StompSubscription} from "@stomp/stompjs";
+import {Client, type IMessage, type StompSubscription} from '@stomp/stompjs';
 
-import {useAuthStore} from "@/stores/auth.ts";
+import {useAuthStore} from '@/stores/auth.ts';
 
 export type MessageCallback = (message: IMessage) => void;
+
+export interface WebSocketSubscription {
+    unsubscribe(): void;
+}
+
+interface DestinationSubscription {
+    listeners: Map<symbol, MessageCallback>;
+    stompSubscription?: StompSubscription;
+}
 
 class WebSocketService {
     public connected = false;
     public connecting = false;
 
     private client: Client | null = null;
-    private subscriptions = new Map<string, MessageCallback>();
-    private activeSubscription = new Map<string, StompSubscription>();
+    private subscriptions = new Map<string, DestinationSubscription>();
 
     async connect(): Promise<void> {
         if (this.client?.active || this.connecting) return;
 
         this.connecting = true;
+
         try {
             const auth = useAuthStore();
             const token = await auth.getAccessToken();
+
             if (!token) {
-                console.warn('STOMP connection aborted: User is not authenticated or token is invalid');
+                console.warn('STOMP connection aborted: user is not authenticated or token is invalid');
                 return;
             }
 
-            const client = new Client({
+            let client!: Client;
+            client = new Client({
                 webSocketFactory: () => new SockJS('http://localhost:8080/ws'),
-
                 connectHeaders: {
                     Authorization: `Bearer ${token}`,
                 },
-
                 reconnectDelay: 2000,
                 maxReconnectDelay: 30000,
-
                 heartbeatIncoming: 10000,
                 heartbeatOutgoing: 10000,
-
                 connectionTimeout: 10000,
-
                 beforeConnect: async () => {
+                    this.connecting = true;
+
                     const currentToken = await auth.getAccessToken();
                     if (!currentToken) {
-                        throw new Error('STOMP connection aborted: No valid access token');
+                        this.connecting = false;
+                        throw new Error('STOMP connection aborted: no valid access token');
                     }
 
                     client.connectHeaders = {
-                        Authorization: `Bearer ${token}`,
-                    }
+                        Authorization: `Bearer ${currentToken}`,
+                    };
                 },
                 onConnect: () => {
-                    this.connected =  true;
+                    this.connected = true;
                     this.connecting = false;
 
                     console.log('STOMP connected');
@@ -59,29 +68,34 @@ class WebSocketService {
                 },
                 onWebSocketClose: () => {
                     this.connected = false;
-                    this.activeSubscription.clear();
+                    this.connecting = false;
+                    this.clearStompSubscriptions();
 
                     console.log('STOMP disconnected');
                 },
                 onStompError: frame => {
-                    console.error('STOMP error: ', frame.headers.message);
+                    console.error('STOMP error:', frame.headers.message);
                 },
                 onDisconnect: () => {
                     this.connected = false;
-                    this.activeSubscription.clear();
+                    this.connecting = false;
+                    this.clearStompSubscriptions();
                 },
                 onWebSocketError: event => {
-                    console.error('WebSocket error: ', event);
-                }
+                    console.error('WebSocket error:', event);
+                },
             });
 
             this.client = client;
             client.activate();
-
-            console.log('Socket connected');
         } catch (error) {
             this.connected = false;
+            this.connecting = false;
             console.error('STOMP connection error:', error);
+        } finally {
+            if (!this.client?.active) {
+                this.connecting = false;
+            }
         }
     }
 
@@ -91,62 +105,96 @@ class WebSocketService {
         this.connected = false;
         this.connecting = false;
 
-        if (this.client) {
-            await this.client.deactivate();
+        const client = this.client;
+        this.client = null;
 
-            this.activeSubscription.clear();
-            this.subscriptions.clear();
-
-            this.client = null;
+        if (client) {
+            await client.deactivate();
         }
+
+        this.clearStompSubscriptions();
+        this.subscriptions.clear();
     }
 
-    subscribe(topic: string, callback: MessageCallback): StompSubscription | undefined {
-        this.subscriptions.set(topic, callback);
-        if (!this.connected || !this.client) {
-            return undefined;
+    subscribe(destination: string, callback: MessageCallback): WebSocketSubscription {
+        let destinationSubscription = this.subscriptions.get(destination);
+
+        if (!destinationSubscription) {
+            destinationSubscription = {
+                listeners: new Map<symbol, MessageCallback>(),
+            };
+            this.subscriptions.set(destination, destinationSubscription);
         }
 
-        return this.subscribeInternal(topic, callback);
+        const listenerId = Symbol(destination);
+        destinationSubscription.listeners.set(listenerId, callback);
+        this.ensureStompSubscription(destination, destinationSubscription);
+
+        let subscribed = true;
+        return {
+            unsubscribe: () => {
+                if (!subscribed) return;
+                subscribed = false;
+                this.removeListener(destination, listenerId);
+            },
+        };
     }
 
-    private subscribeInternal(topic: string, callback: MessageCallback): StompSubscription | undefined {
-        if (!this.client || !this.connected) {
-            return undefined;
+    unsubscribe(destination: string): void {
+        const subscription = this.subscriptions.get(destination);
+        if (!subscription) return;
+
+        subscription.stompSubscription?.unsubscribe();
+        this.subscriptions.delete(destination);
+    }
+
+    private ensureStompSubscription(
+        destination: string,
+        destinationSubscription: DestinationSubscription,
+    ): void {
+        if (!this.client || !this.connected || destinationSubscription.stompSubscription) {
+            return;
         }
 
-        const existing = this.activeSubscription.get(topic);
-        if (existing) {
-            existing.unsubscribe();
-            this.activeSubscription.delete(topic);
-        }
+        console.log('Subscribe:', destination);
 
-        console.log('Subscribe: ', topic);
-
-        const subscription = this.client.subscribe(
-            topic,
-            (message: IMessage) => callback(message)
+        destinationSubscription.stompSubscription = this.client.subscribe(
+            destination,
+            (message: IMessage) => {
+                for (const listener of [...destinationSubscription.listeners.values()]) {
+                    try {
+                        listener(message);
+                    } catch (error) {
+                        console.error(`WebSocket listener failed for ${destination}:`, error);
+                    }
+                }
+            },
         );
-        this.activeSubscription.set(topic, subscription);
+    }
 
-        return subscription;
+    private removeListener(destination: string, listenerId: symbol): void {
+        const destinationSubscription = this.subscriptions.get(destination);
+        if (!destinationSubscription) return;
+
+        destinationSubscription.listeners.delete(listenerId);
+
+        if (destinationSubscription.listeners.size === 0) {
+            destinationSubscription.stompSubscription?.unsubscribe();
+            this.subscriptions.delete(destination);
+        }
     }
 
     private restoreSubscriptions(): void {
-        this.activeSubscription.clear();
-        this.subscriptions.forEach((callback, topic) => {
-            this.subscribeInternal(topic, callback);
-        });
+        for (const [destination, subscription] of this.subscriptions) {
+            subscription.stompSubscription = undefined;
+            this.ensureStompSubscription(destination, subscription);
+        }
     }
 
-    unsubscribe(topic: string): void {
-        const subscription = this.activeSubscription.get(topic);
-        if (subscription) {
-            subscription.unsubscribe();
-            this.activeSubscription.delete(topic);
+    private clearStompSubscriptions(): void {
+        for (const subscription of this.subscriptions.values()) {
+            subscription.stompSubscription = undefined;
         }
-
-        this.subscriptions.delete(topic);
     }
 }
 

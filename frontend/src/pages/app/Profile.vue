@@ -123,7 +123,7 @@ async function onChangeSubscribe() {
                 )"
             />
             <div class="lg:pb-10 pb-4">
-                <p class="text-sm text-muted-foreground">Профиль</p>
+                <p class="text-sm text-foreground/50">Профиль</p>
                 <p class="lg:text-8xl md:text-6xl text-4xl font-black">{{ user?.displayName ?? user?.username }}</p>
                 <p class="text-sm text-muted-foreground pt-2">{{ user?.bio }}</p>
             </div>

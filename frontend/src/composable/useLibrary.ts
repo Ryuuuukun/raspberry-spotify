@@ -1,14 +1,11 @@
-import {type MessageCallback, socket} from "@/api/websocket.ts";
 import type {LibraryItem} from "@/types/library.ts";
-import type {StompSubscription} from "@stomp/stompjs";
 import type {Page} from "@/types/page.ts";
 
 import {usePageable} from "@/composable/usePageable.ts";
-import {ref, watch} from "vue";
+import {useSynced} from "@/composable/useSynced.ts";
 import {client} from "@/api/axios.ts";
 
-let subscription: StompSubscription | undefined = undefined;
-let listeners: MessageCallback[] = [];
+import {ref, watch} from "vue";
 
 export function useLibrary() {
     const { items, loading, pageable, fetch, more, refresh } = usePageable<LibraryItem>(
@@ -38,83 +35,34 @@ export function useLibrary() {
         await refresh();
     }
 
-    const synchronizing = ref(false);
-    const pending = ref(false);
+    const synchronization = useSynced<LibraryItem[]>({
+        destination: '/user/queue/library',
+        target: items,
+        enabled: false,
+        debounceMs: 150,
+        update: async () => {
+            const loadedPages = pageable.value.page;
+            const synced: LibraryItem[] = [];
 
-    let timer: ReturnType<typeof setTimeout> | undefined = undefined;
-    let subs: MessageCallback | undefined = undefined;
+            for (let pageIndex = 0; pageIndex < loadedPages; pageIndex++) {
+                const page = await fetch({
+                    page: pageIndex,
+                    size: pageable.value.size,
+                    sort: pageable.value.sort,
+                });
 
-    function startSync() {
-        if (!subscription) {
-            subscription = socket.subscribe('/user/queue/library', event => {
-                console.log('synced...');
-                listeners.forEach(listener => listener(event));
-            });
-        }
+                synced.push(...page.content);
+                pageable.value.total = page.page.totalPages;
 
-        if (!subs) {
-            subs = (_) => {
-                if (synchronizing.value) {
-                    pending.value = true;
-                } else {
-                    if (timer) clearTimeout(timer);
-                    timer = setTimeout(() => {
-                        runSync()
-                            .catch(error => {
-                                console.error('Library sync failed: ', error);
-                            });
-                    }, 150);
+                if (pageIndex + 1 >= page.page.totalPages) {
+                    break;
                 }
-            };
-            listeners.push(subs);
-        }
-    }
-
-    function stopSync() {
-        listeners = listeners.filter(e => e !== subs);
-        if (!timer) {
-            clearTimeout(timer);
-            timer = undefined;
-        }
-
-        if (listeners.length === 0) {
-            subscription?.unsubscribe();
-            subscription = undefined;
-        }
-    }
-
-    async function runSync() {
-        synchronizing.value = true;
-        try {
-            do {
-                pending.value = false;
-                await sync();
-            } while (pending.value);
-        } finally {
-            synchronizing.value = false;
-        }
-    }
-
-    async function sync() {
-        const all = pageable.value.page;
-        const synced: LibraryItem[] = [];
-
-        for (let i = 0; i <= all; ++i) {
-            const page = await fetch({
-                page: i,
-                size: pageable.value.size,
-                sort: pageable.value.sort,
-            });
-
-            synced.push(...page.content);
-            pageable.value.total = page.page.totalPages;
-            if (i + 1 >= page.page.totalPages) {
-                break;
             }
-        }
 
-        items.value = synced;
-    }
+            return synced;
+        },
+        onError: error => console.error('Library sync failed:', error),
+    });
 
     return {
         items,
@@ -127,7 +75,8 @@ export function useLibrary() {
         more,
         sort,
 
-        startSync,
-        stopSync,
+        synchronizing: synchronization.syncing,
+        startSync: synchronization.start,
+        stopSync: synchronization.stop,
     }
 }

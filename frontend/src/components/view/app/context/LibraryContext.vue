@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {PinIcon, TrashIcon, PenIcon} from '@lucide/vue';
+import {PinIcon, TrashIcon} from '@lucide/vue';
 import {
     ContextMenu,
     ContextMenuTrigger,
@@ -57,10 +57,6 @@ async function onDeletePlaylist() {
             <ContextMenuItem @click="onPinItem">
                 <PinIcon :class="cn( item.pined && 'stroke-primary fill-primary' )"/>
                 {{ item.pined ? 'Открепить' : 'Закрепить' }}
-            </ContextMenuItem>
-            <ContextMenuItem v-if="my">
-                <PenIcon/>
-                Изменить сведения
             </ContextMenuItem>
             <ContextMenuSeparator/>
             <ContextMenuItem

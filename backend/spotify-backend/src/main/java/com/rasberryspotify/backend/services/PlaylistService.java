@@ -10,10 +10,6 @@ import com.rasberryspotify.core.entities.PlaylistTrack;
 import com.rasberryspotify.core.exception.AccessDeniedException;
 import com.rasberryspotify.core.exception.NotFoundException;
 import com.rasberryspotify.core.map.PlaylistMapper;
-import com.rasberryspotify.core.provider.CurrentUserProvider;
-import com.rasberryspotify.core.realtime.DeliveryEvent;
-import com.rasberryspotify.core.realtime.DeliveryEventPublisher;
-import com.rasberryspotify.core.realtime.DeliveryEventTarget;
 import com.rasberryspotify.core.repositories.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -36,7 +32,8 @@ public class PlaylistService {
     private final UserRepository userRepository;
     private final TagRepository tagRepository;
 
-    private final DeliveryEventPublisher eventPublisher;
+    private final PlaylistNotificationService notificationService;
+
     private final LibraryService libraryService;
 
     private final PlaylistMapper playlistMapper;
@@ -62,26 +59,17 @@ public class PlaylistService {
                 .build();
 
         var saved = playlistRepository.save(playlist);
-        libraryService.addPlaylist(ownerId, playlist.getId());
-
-        eventPublisher.publish(
-                DeliveryEventTarget.user(
-                        owner.getKeycloakId().toString(),
-                        "/queue/library"
-                ),
-                DeliveryEvent.builder()
-                        .type(DeliveryEvent.Type.LIBRARY_UPDATE).build()
-        );
+        libraryService.addPlaylist(owner.getKeycloakId(), saved.getId());
 
         return playlistMapper.toResponse(saved);
     }
 
     @Transactional
-    public PlaylistResponse update(UUID playlistId, UUID currentUserId, PlaylistUpdateRequest request) {
+    public PlaylistResponse update(UUID playlistId, UUID userId, PlaylistUpdateRequest request) {
         var playlist = playlistRepository.findById(playlistId)
                 .orElseThrow(() -> new NotFoundException("Playlist was not found."));
 
-        if (!playlist.getOwner().getId().equals(currentUserId)) {
+        if (!playlist.getOwner().getId().equals(userId)) {
             throw new AccessDeniedException("Only the owner can update this playlist");
         }
 
@@ -101,13 +89,10 @@ public class PlaylistService {
             playlist.setCoverUrl(coverStorageService.getPublicURL(request.getCoverKey()).toString());
         }
 
-        eventPublisher.publish(
-                DeliveryEventTarget.topic("/playlist/%s".formatted(playlist.getId())),
-                DeliveryEvent.builder()
-                        .type(DeliveryEvent.Type.PLAYLIST_UPDATE).build()
-        );
+        var saved = playlistRepository.save(playlist);
+        notificationService.publishPlaylistUpdate(playlist.getOwner().getKeycloakId(), playlist.getId());
 
-        return playlistMapper.toResponse(playlistRepository.save(playlist));
+        return playlistMapper.toResponse(saved);
     }
 
     @Transactional
@@ -119,23 +104,9 @@ public class PlaylistService {
             throw new AccessDeniedException("Only the owner can delete this playlist");
         }
 
-        var ownerKeycloakId = playlist.getOwner().getKeycloakId();
         playlistRepository.delete(playlist);
         coverStorageService.delete(playlist.getCoverKey());
-
-        eventPublisher.publish(
-                DeliveryEventTarget.user(
-                        ownerKeycloakId.toString(),
-                        "/queue/library"
-                ),
-                DeliveryEvent.builder()
-                        .type(DeliveryEvent.Type.LIBRARY_UPDATE).build()
-        );
-        eventPublisher.publish(
-                DeliveryEventTarget.topic("/playlist/%s".formatted(playlist.getId())),
-                DeliveryEvent.builder()
-                        .type(DeliveryEvent.Type.PLAYLIST_DELETE).build()
-        );
+        notificationService.publishPlaylistDelete(playlist.getOwner().getKeycloakId(), playlist.getId());
     }
 
     @Transactional
@@ -166,13 +137,10 @@ public class PlaylistService {
         });
         playlist.setTracks(tracks);
 
-        eventPublisher.publish(
-                DeliveryEventTarget.topic("/playlist/%s".formatted(playlist.getId())),
-                DeliveryEvent.builder()
-                        .type(DeliveryEvent.Type.PLAYLIST_UPDATE).build()
-        );
+        var saved = playlistRepository.save(playlist);
+        notificationService.publishPlaylistTracksUpdate(playlistId);
 
-        return playlistMapper.toResponse(playlistRepository.save(playlist));
+        return playlistMapper.toResponse(saved);
     }
 
     @Transactional
@@ -192,13 +160,10 @@ public class PlaylistService {
         });
         playlist.setTracks(tracks);
 
-        eventPublisher.publish(
-                DeliveryEventTarget.topic("/playlist/%s".formatted(playlist.getId())),
-                DeliveryEvent.builder()
-                        .type(DeliveryEvent.Type.PLAYLIST_UPDATE).build()
-        );
+        var saved = playlistRepository.save(playlist);
+        notificationService.publishPlaylistTracksUpdate(playlistId);
 
-        return playlistMapper.toResponse(playlistRepository.save(playlist));
+        return playlistMapper.toResponse(saved);
     }
 
     @Transactional(readOnly = true)
