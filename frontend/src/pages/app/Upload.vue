@@ -6,16 +6,16 @@ import {
     EmptyHeader,
     EmptyMedia,
     EmptyTitle
-} from "@/components/ui/empty/index.ts";
+} from "@/components/ui/empty";
 import {EighthNote, CircleDotIcon, XIcon} from '@lucide/vue';
-import {Field, FieldLabel, FieldLegend} from "@/components/ui/field/index.ts";
-import {Separator} from "@/components/ui/separator/index.ts";
-import {PageView} from "@/components/ui/page-view/index.js";
-import {Button} from "@/components/ui/button/index.ts";
-import {Input} from "@/components/ui/input/index.ts";
+import {Field, FieldLabel, FieldLegend} from "@/components/ui/field";
+import {Separator} from "@/components/ui/separator";
+import {PageView} from "@/components/ui/page-view";
+import {Button} from "@/components/ui/button";
+import {Input} from "@/components/ui/input";
 
 import UploadTracksTable from "@/components/view/app/upload/UploadTracksTable.vue";
-import UploadMarkSelect from "@/components/view/app/upload/UploadMarkSelect.vue";
+import SelectMarker from "@/components/view/app/SelectMarker.vue";
 
 import type {Tag} from "@/types/tag.ts";
 import type {Genre} from "@/types/genre.ts";
@@ -23,7 +23,7 @@ import type {Genre} from "@/types/genre.ts";
 import {useTag} from "@/api/services/tag.ts";
 import {useGenre} from "@/api/services/genre.ts";
 import {useTrack} from "@/api/services/track.ts";
-import client from "@/api/axios.ts";
+import {client} from "@/api/axios.ts";
 
 import {toTypedSchema} from "@vee-validate/zod";
 import {onMounted, ref} from "vue";
@@ -37,6 +37,7 @@ import {
     DialogHeader,
     DialogTitle
 } from "@/components/ui/dialog";
+import {getColorSync} from "colorthief";
 
 
 const schema = z.object({
@@ -45,7 +46,7 @@ const schema = z.object({
         .min(2, 'Название должно содержать минимум 2 символа')
         .max(255, 'Максимум 100 символов'),
     audio: z.custom(file => file instanceof File, 'Выберите аудиофайл'),
-    cover: z.custom(file => file instanceof File).optional()
+    cover: z.custom(file => file instanceof File, 'Выберите обложку')
 });
 
 const {
@@ -77,10 +78,8 @@ const [cover] = defineField('cover');
 const fileCoverInput = ref<HTMLInputElement | null>(null);
 const fileAudioInput = ref<HTMLInputElement | null>(null);
 
-const fileCoverUrl = ref<string | null>(null);
-const fileAudioUrl = ref<string | null>(null);
-
 const previewCover = ref<string | undefined>(undefined);
+const previewColor = ref<string | undefined>(undefined);
 
 
 onMounted(() => {
@@ -98,7 +97,6 @@ function onCoverPicker() { fileCoverInput.value?.click(); }
 function onHandleAudio(event: Event) {
     const select = (event.target as HTMLInputElement).files?.[0];
 
-    fileAudioUrl.value = null;
     if (select) {
         audio.value = select;
     } else {
@@ -109,21 +107,36 @@ function onHandleAudio(event: Event) {
 function onHandleCover(event: Event) {
     const select = (event.target as HTMLInputElement).files?.[0];
 
-    fileCoverUrl.value = null;
     if (previewCover.value) {
         URL.revokeObjectURL(previewCover.value);
     }
     if (select) {
         cover.value = select;
         previewCover.value = URL.createObjectURL(select);
+        onExtractColors(previewCover.value);
     } else {
         cover.value = null;
     }
 }
 
+async function onExtractColors(url: string) {
+    try {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+
+        const dominant = getColorSync(img);
+        if (dominant) {
+            previewColor.value = dominant.css('rgb');
+        }
+    } catch (e) {
+        console.error(e);
+    }
+}
+
 function onClearCover() {
     cover.value = null;
-    fileCoverUrl.value = null;
+    previewColor.value = undefined;
     if (previewCover.value) {
         URL.revokeObjectURL(previewCover.value);
     }
@@ -131,18 +144,17 @@ function onClearCover() {
 
 function onClearAudio() {
     audio.value = null;
-    fileAudioUrl.value = null;
 }
 
 async function onUploadFile(file: File, type: 'covers' | 'tracks') {
     try {
-        const { uploadUrl, fileKey } = (await client.get(`/api/stream/${type}/upload-link`, {
+        const { url, key } = (await client.get(`/api/stream/${type}/upload-link`, {
             params: {
-                fileName: file.name
+                filename: file.name
             }
         })).data;
 
-        const response = await fetch(uploadUrl, {
+        const response = await fetch(url, {
             method: 'PUT',
             body: file
         });
@@ -151,7 +163,7 @@ async function onUploadFile(file: File, type: 'covers' | 'tracks') {
             throw new Error('Не удалось загрузить файл в хранилище');
         }
 
-        return fileKey;
+        return key;
     } finally {
 
     }
@@ -191,12 +203,15 @@ function onClearSubmit() {
 const onSubmit = handleSubmit(async (values) => {
     try {
         const audioKey = await onUploadFile(values.audio, 'tracks');
+        const coverKey = await onUploadFile(values.cover, 'covers');
+
         const audioDuration = await getAudioDuration(values.audio);
 
         await trackService.create({
             title:      values.title,
 
             fileKey:    audioKey,
+            coverArt:   coverKey,
 
             durationMs: audioDuration,
 
@@ -241,7 +256,7 @@ async function onCreateMark() {
 <template>
     <PageView
         :show-arrows="false"
-        content-class="p-10 space-y-10"
+        content-class="p-5 space-y-5"
         title="Загрузить композицию"
     >
         <div class="space-y-10">
@@ -273,7 +288,9 @@ async function onCreateMark() {
                         <XIcon/>
                     </Button>
                 </Empty>
-                <Empty class="relative border border-dashed gap-2">
+                <Empty class="relative border border-dashed gap-2" :style="{
+                    ...{ 'background-color': previewColor ? `color-mix(in srgb, ${previewColor} 25%, transparent)` : undefined }
+                }">
                     <input
                         ref="fileCoverInput"
                         type="file"
@@ -291,8 +308,8 @@ async function onCreateMark() {
                             Выбрать
                         </Button>
                     </EmptyContent>
-                    <img v-if="cover" :src="previewCover" alt="" class="min-w-30 max-w-70 w-full rounded-lg aspect-square"/>
-                    <Button v-if="cover" variant="ghost" size="icon" class="absolute right-4 top-4" @click="onClearCover">
+                    <img v-if="cover" :src="previewCover" alt="" class="w-70 rounded-lg aspect-square"/>
+                    <Button v-if="cover" variant="link" size="icon" class="absolute right-4 top-4" @click="onClearCover">
                         <XIcon/>
                     </Button>
                 </Empty>
@@ -305,14 +322,14 @@ async function onCreateMark() {
                         placeholder="Название"
                     />
                     <FieldLabel>Теги</FieldLabel>
-                    <UploadMarkSelect
+                    <SelectMarker
                         v-model="selectedTags"
                         :data="tags"
                         placeholder="Выберите теги..."
                         @create="onOpenCreate('tag')"
                     />
                     <FieldLabel>Жанры</FieldLabel>
-                    <UploadMarkSelect
+                    <SelectMarker
                         v-model="selectedGenres"
                         :data="genres"
                         placeholder="Выберите жанры..."

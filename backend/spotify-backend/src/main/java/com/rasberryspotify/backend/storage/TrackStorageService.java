@@ -19,9 +19,9 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 @RequiredArgsConstructor
 public class TrackStorageService {
-
     private final S3Client s3Client;
     private final S3Presigner s3Presigner;
+
     public void ensureBucketExists(String bucket) {
         try {
             s3Client.createBucket(CreateBucketRequest.builder().bucket(bucket).build());

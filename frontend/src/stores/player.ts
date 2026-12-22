@@ -1,176 +1,215 @@
 import {computed, ref} from 'vue';
-import {defineStore, storeToRefs} from 'pinia';
+import {defineStore} from 'pinia';
 import {Howl, Howler} from 'howler';
 
 import type {RepeatMode} from '@/types/player';
+import type {Playlist} from "@/types/playlist.ts";
 import type {Track} from "@/types/track.ts";
 
-import client from "@/api/axios.ts";
+import {client} from "@/api/axios.ts";
+
+function shuffleArray<T>(items: T[]): T[] {
+    const result = [...items]
+
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1))
+        ;[result[i], result[j]] = [result[j], result[i]]
+    }
+
+    return result
+}
 
 export const usePlayerStore = defineStore('player', () => {
-    // State
-    const queue = ref<Track[]>([]);
-    const history = ref<Track[]>([]);
-    const index = ref(-1);
+    const playlist = ref<Playlist | null>(null);
+    const tracks = ref<Track[]>([]);
 
-    const current = computed(() => queue.value[index.value] ?? null);
+    const loading = ref(false);
 
-    const isPlaying = ref(false);
-    const isPaused = ref(false);
+    const map = computed<Map<string, Track>>(() =>
+        new Map(tracks.value.map(track => [track.id, track])));
+
+    const currentId = ref<string | null>(null);
+    const historyIds = ref<string[]>([]);
+    const upcomingIds = ref<string[]>([]);
+
+    const current = computed(() =>
+        currentId.value ? map.value.get(currentId.value) ?? null : null);
+
+    const history = computed<Track[]>(() =>
+        historyIds.value.map(id => map.value.get(id))
+            .filter(e => e !== undefined));
+
+    const upcoming = computed<Track[]>(() =>
+        upcomingIds.value.map(id => map.value.get(id))
+            .filter(e => e !== undefined));
+
+    const playing = ref(false);
+    const paused = ref(false);
+
     const time = ref(0);
     const duration = ref(0);
-    const lastvolume = ref(0.5);
     const volume = ref(0.5);
+    const lastvolume = ref(0.5);
+
     const repeat = ref<RepeatMode>('none');
     const shuffle = ref(false);
 
-    const hasNext = computed(
-        () => index.value < queue.value.length - 1 || repeat.value === 'all',
-    );
-
-    const hasPrev = computed(
-        () => index.value > 0 || repeat.value === 'all',
-    );
-
-    // Private state
     let sound: Howl | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
-    let requestId = 0;
+
+    let playbackVersion = 0;
 
     // Timer
-    function destroyTimer() {
+
+    function destroySeek() {
         if (timer) {
             clearInterval(timer);
             timer = null;
         }
     }
 
-    function startTimer() {
-        destroyTimer();
-        timer = setInterval(updateTimer, 100);
+    function startSeek() {
+        destroySeek();
+        timer = setInterval(updateSeek, 100);
     }
 
-    function updateTimer() {
-        if (!sound) return;
-
-        const position = sound.seek();
-
-        if (typeof position === 'number') {
-            time.value = position;
-        }
-    }
-
-    // Audio cleanup
-    function destroy() {
-        requestId++;
-        destroyTimer();
-
+    function updateSeek() {
         if (sound) {
-            sound.stop();
-            sound.unload();
-            sound = null;
+            const position = sound.seek();
+            if (typeof position === 'number') {
+                time.value = position;
+            }
+        }
+    }
+
+    // Player
+
+    function destroy() {
+        playbackVersion++;
+
+        destroySeek();
+
+        const oldSound = sound;
+        sound = null;
+
+        if (oldSound) {
+            oldSound.stop();
+            oldSound.unload();
         }
 
-        isPlaying.value = false;
-        isPaused.value = false;
+        playing.value = false;
+        paused.value = false;
+
         time.value = 0;
         duration.value = 0;
     }
 
-    // Playback
-    async function create(nextIndex: number) {
-        if (nextIndex < 0 || nextIndex >= queue.value.length) return;
-
-        destroy();
-
-        index.value = nextIndex;
-
+    async function create() {
         const track = current.value;
         if (!track) return;
 
-        const currentRequestId = requestId;
+        destroy();
 
-        const { data } = await client.get(
-            `/api/stream/tracks/${track.id}/link`,
-        );
+        const version = playbackVersion;
+        const isCurrent = () => version === playbackVersion;
 
-        if (currentRequestId !== requestId) return;
+        loading.value = true;
 
-        if (!data) {
-            throw new Error(`Could not find track with id ${track.id}`);
+        try {
+            const data = (await client
+                .get(`/api/stream/tracks/${track.id}/link`)).data;
+
+            if (!isCurrent()) return;
+
+            setVolume([volume.value]);
+            const howl = new Howl({
+                src: [data.url],
+                html5: false,
+                volume: volume.value,
+
+                onload() {
+                    if (!isCurrent()) return;
+                    duration.value = howl.duration();
+                },
+                onplay() {
+                    if (!isCurrent()) return;
+                    playing.value = true;
+                    paused.value = false;
+                    startSeek();
+                },
+                onpause() {
+                    if (!isCurrent()) return;
+                    playing.value = false;
+                    paused.value = true;
+                    destroySeek();
+                },
+                onstop() {
+                    if (!isCurrent()) return;
+                    playing.value = false;
+                    paused.value = false;
+                    destroySeek();
+                },
+                onend() {
+                    if (!isCurrent()) return;
+
+                    destroySeek();
+                    if (repeat.value === 'one') {
+                        create();
+                    } else {
+                        next();
+                    }
+                },
+                onloaderror(_, error) {
+                    if (!isCurrent()) return;
+
+                    console.error('Audio load error', error);
+                    next();
+                },
+                onplayerror(_, error) {
+                    if (!isCurrent()) return;
+
+                    console.error('Audio playback error', error);
+                    playing.value = false;
+                }
+            });
+
+            sound = howl;
+            howl.play();
+        } finally {
+            if (isCurrent()) {
+                loading.value = false;
+            }
         }
-
-        const howl = new Howl({
-            src: [data.url],
-            html5: true,
-            volume: volume.value,
-
-            onload() {
-                if (sound !== howl) return;
-                duration.value = howl.duration();
-            },
-
-            onplay() {
-                if (sound !== howl) return;
-
-                isPlaying.value = true;
-                isPaused.value = false;
-                startTimer();
-            },
-
-            onpause() {
-                if (sound !== howl) return;
-
-                isPlaying.value = false;
-                isPaused.value = true;
-                destroyTimer();
-            },
-
-            onstop() {
-                if (sound !== howl) return;
-
-                isPlaying.value = false;
-                isPaused.value = false;
-                destroyTimer();
-            },
-
-            onend() {
-                if (sound !== howl) return;
-
-                destroyTimer();
-                void next();
-            },
-
-            onloaderror(_id, error) {
-                if (sound !== howl) return;
-
-                console.error('Audio load error', error);
-                void next();
-            },
-
-            onplayerror(_id, error) {
-                if (sound !== howl) return;
-
-                console.error('Audio playback error', error);
-                isPlaying.value = false;
-            },
-        });
-
-        sound = howl;
-        howl.play();
     }
 
-    async function play() {
-        if (sound) {
-            if (isPaused.value || !isPlaying.value) {
-                sound.play();
+    async function play(id?: string) {
+        if (id) {
+            const track = map.value.get(id);
+            if (!track) return;
+
+            const index = upcomingIds.value.indexOf(track.id);
+            upcomingIds.value.splice(0, index + 1);
+            if (upcomingIds.value.length === 0) {
+                upcomingIds.value = tracks.value
+                    .map(track => track.id)
+                    .filter(_id => _id !== id);
+                if (shuffle.value) {
+                    shuffleArray(upcomingIds.value);
+                }
             }
 
-            return;
-        }
+            if (currentId.value) {
+                historyIds.value.push(currentId.value);
+            }
 
-        if (queue.value.length > 0) {
-            await create(index.value >= 0 ? index.value : 0);
+            currentId.value = id;
+            await create();
+        } else if (sound) {
+            if (paused.value || !playing.value) {
+                sound.play();
+            }
+        } else {
+            await next();
         }
     }
 
@@ -179,73 +218,71 @@ export const usePlayerStore = defineStore('player', () => {
     }
 
     async function toggle() {
-        if (sound) {
-            isPlaying.value
-                ? sound.pause()
-                : sound.play();
-
-            return;
-        }
-
-        if (isPlaying.value) {
-            pause();
-        } else {
-            await play();
-        }
+        playing.value ? pause() : await play();
     }
 
-    function stop() {
-        destroy();
-    }
-
-    // Queue
     async function next() {
-        if (repeat.value === 'one') {
-            await create(index.value);
-            return;
+        if (loading.value || !playlist.value) return;
+        if (repeat.value === 'one') repeat.value = 'none';
+
+        if (!sound || upcomingIds.value.length === 0 && repeat.value === 'all') {
+            upcomingIds.value = tracks.value.map(track => track.id);
+            if (shuffle.value) {
+                upcomingIds.value = shuffleArray(upcomingIds.value);
+            }
         }
 
-        if (shuffle.value && queue.value.length > 1) {
-            let nextIndex = index.value;
-
-            while (nextIndex === index.value) {
-                nextIndex = Math.floor(
-                    Math.random() * queue.value.length,
-                );
+        const id = upcomingIds.value.shift();
+        if (id) {
+            if (currentId.value) {
+                historyIds.value.push(currentId.value);
             }
 
-            await create(nextIndex);
-            return;
-        }
-
-        if (index.value < queue.value.length - 1) {
-            await create(index.value + 1);
+            currentId.value = id;
+            await create();
         } else {
-            await create(0);
+            destroy();
         }
     }
 
     async function prev() {
-        if (time.value > 3) {
+        if (currentId.value && time.value > 0.5) {
             setSeek([0]);
-            return;
         }
 
-        if (index.value > 0) {
-            await create(index.value - 1);
-        } else if (repeat.value === 'all') {
-            await create(queue.value.length - 1);
+        if (loading.value || !playlist.value) return;
+
+        if (shuffle.value) {
+            const track = tracks.value[Math.floor(Math.random() * tracks.value.length)];
+            if (currentId.value) {
+                historyIds.value.push(currentId.value);
+            }
+
+            currentId.value = track.id;
+            await create();
+        } else {
+            let index = tracks.value.findIndex(track => track.id === currentId.value) - 1;
+            if (index >= 0 || index < 0 && repeat.value === 'all') {
+                index = index < 0 ? tracks.value.length - 1 : index;
+
+                if (currentId.value) {
+                    historyIds.value.push(currentId.value);
+                    upcomingIds.value.unshift(currentId.value);
+                }
+                currentId.value = tracks.value[index].id;
+                await create();
+            }
         }
     }
 
     // Controls
+
     function setSeek(value?: number[]) {
         if (!sound || !value) return;
 
         const seconds = value[0] ?? 0;
         const position = Math.max(
-            0,
-            Math.min(seconds, duration.value),
+            0, Math.min(seconds, duration.value),
         );
 
         sound.seek(position);
@@ -264,63 +301,95 @@ export const usePlayerStore = defineStore('player', () => {
         repeat.value = mode;
     }
 
-    function toggleShuffle() {
-        shuffle.value = !shuffle.value;
+    function setShuffle(value: boolean) {
+        if (shuffle.value !== value) {
+            shuffle.value = value;
+            if (value) {
+                upcomingIds.value = shuffleArray(upcomingIds.value);
+            } else {
+                const order = new Map(tracks.value.map((track, index) => [track.id, index]));
+                upcomingIds.value.sort((a, b) =>
+                    (order.get(a) ?? 0) - (order.get(b) ?? 0));
+            }
+        }
+    }
+
+    async function playPlaylist(p: Playlist, id?: string) {
+        destroy();
+
+        if (p.tracks.length > 0) {
+            playlist.value = p;
+            tracks.value = [...p.tracks]
+                .sort((a, b) => a.position - b.position)
+                .map(item => item.track);
+            upcomingIds.value = tracks.value.map(track => track.id);
+
+            await play(id);
+        }
+    }
+
+    async function playTrack(track: Track) {
+        destroy();
+
+        playlist.value = null;
+        tracks.value = [track];
+        upcomingIds.value = [];
+
+        currentId.value = track.id;
+        await create();
+    }
+
+    // Queue
+
+    function add(track: Track) {
+        if (!playlist.value) return;
+
+        if (!map.value.has(track.id)) {
+            tracks.value.push(track);
+        }
+        upcomingIds.value.unshift(track.id);
+    }
+
+    function remove(id: string) {
+        if (!playlist.value) return;
+
+        upcomingIds.value = upcomingIds.value.filter(trackId => trackId !== id);
     }
 
     return {
-        queue,
-        history,
-        index,
-        current,
+        playlist,
+        tracks,
 
-        isPlaying,
-        isPaused,
+        playing,
+        paused,
+
         time,
         duration,
         volume,
         lastvolume,
-        repeat,
+
         shuffle,
+        repeat,
 
-        hasNext,
-        hasPrev,
+        upcoming,
+        current,
+        history,
 
-        create,
         play,
-        stop,
         pause,
         toggle,
-
         next,
         prev,
 
         setSeek,
         setVolume,
         setRepeat,
-        toggleShuffle,
+        setShuffle,
+
+        playPlaylist,
+        playTrack,
+
+        add,
+        remove
     };
 });
-
-export function usePlayer() {
-    const store = usePlayerStore();
-    const state = storeToRefs(store);
-
-    return {
-        ...state,
-
-        create: store.create,
-        play: store.play,
-        stop: store.stop,
-        pause: store.pause,
-        toggle: store.toggle,
-
-        next: store.next,
-        prev: store.prev,
-
-        setSeek: store.setSeek,
-        setVolume: store.setVolume,
-        setRepeat: store.setRepeat,
-        toggleShuffle: store.toggleShuffle,
-    };
-}

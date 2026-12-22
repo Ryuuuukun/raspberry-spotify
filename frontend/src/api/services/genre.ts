@@ -1,5 +1,5 @@
 import type {Genre, GenreCreate} from "@/types/genre.ts";
-import client from "@/api/axios.ts";
+import {client} from "@/api/axios.ts";
 
 export const API_GENRE_URL = '/api/genres';
 

@@ -20,5 +20,7 @@ public interface PlaylistMapper {
 
     @Mapping(target = "genres", ignore = true)
     @Mapping(target = "tags", ignore = true)
+    @Mapping(target = "coverKey", ignore = true)
+    @Mapping(target = "coverUrl", ignore = true)
     void updatePlaylistFromRequest(PlaylistUpdateRequest request, @MappingTarget Playlist playlist);
 }
