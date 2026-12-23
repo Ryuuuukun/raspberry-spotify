@@ -91,7 +91,7 @@ function toFormatTime(seconds: number) {
             <div class="overflow-hidden">
                 <div class="w-full h-20 grid grid-cols-3 pt-2">
                     <div class="flex items-center gap-4 p-1">
-                        <Cover class="h-16 ml-1" :src="player.current?.coverArt"/>
+                        <Cover class="h-16 ml-1" :src="player.current?.coverUrl"/>
                         <div>
                             <p v-if="player.current" class="text-md font-medium">
                                 {{ player.current.title }}

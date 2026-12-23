@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/empty";
 import {EighthNote, CircleDotIcon, XIcon} from '@lucide/vue';
 import {Field, FieldLabel, FieldLegend} from "@/components/ui/field";
-import {PageView} from "@/components/ui/page-view";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 
@@ -24,7 +23,7 @@ import {useTrack} from "@/api/services/track.ts";
 import {client} from "@/api/axios.ts";
 
 import {toTypedSchema} from "@vee-validate/zod";
-import {onMounted, ref} from "vue";
+import {onMounted, ref, watch} from "vue";
 import {useForm} from "vee-validate";
 import {z} from 'zod';
 import {
@@ -36,7 +35,9 @@ import {
     DialogTitle
 } from "@/components/ui/dialog";
 import {getColorSync} from "colorthief";
+import {cn} from "cn";
 
+const open = defineModel('open');
 
 const schema = z.object({
     title: z.string()
@@ -56,6 +57,12 @@ const {
         title: '',
         audio: undefined,
         cover: undefined,
+    }
+});
+
+watch(() => open.value, value => {
+    if (value) {
+        onClearSubmit();
     }
 });
 
@@ -209,7 +216,7 @@ const onSubmit = handleSubmit(async (values) => {
             title:      values.title,
 
             fileKey:    audioKey,
-            coverArt:   coverKey,
+            coverKey:   coverKey,
 
             durationMs: audioDuration,
 
@@ -252,120 +259,121 @@ async function onCreateMark() {
 </script>
 
 <template>
-    <PageView
-        :show-arrows="false"
-        content-class="p-5 space-y-5"
-        title="Загрузить композицию"
-    >
-        <div class="space-y-10">
-            <p class="text-2xl font-bold">Загрузить композицию</p>
-            <form class="grid grid-cols-3 gap-5" @submit.prevent="onSubmit">
-                <input
-                    ref="fileAudioInput"
-                    type="file"
-                    accept=".mp3,audio/mpeg"
-                    class="hidden"
-                    @change="onHandleAudio"
-                />
-                <Empty class="relative border border-dashed gap-2">
-                    <EmptyHeader v-if="!audio">
-                        <EmptyMedia variant="icon"><EighthNote/></EmptyMedia>
-                        <EmptyTitle>Аудиофайл</EmptyTitle>
-                        <EmptyDescription>Выберите аудиофайл композиции</EmptyDescription>
-                    </EmptyHeader>
-                    <EmptyContent v-if="!audio" class="p-5">
-                        <Button variant="secondary" @click="onAudioPicker">
-                            Выбрать
-                        </Button>
-                    </EmptyContent>
-                    <div v-if="audio" class="space-y-2">
-                        <p class="font-medium">{{ audio.name }}</p>
-                        <p class="text-sm text-muted-foreground">{{ audio.type }}</p>
-                    </div>
-                    <Button v-if="audio" variant="ghost" size="icon" class="absolute right-4 top-4" @click="onClearAudio">
-                        <XIcon/>
-                    </Button>
-                </Empty>
-                <Empty class="relative border border-dashed gap-2" :style="{
+    <form class="grid grid-cols-3 gap-5" @submit.prevent="onSubmit">
+        <input
+            ref="fileAudioInput"
+            type="file"
+            accept=".mp3,audio/mpeg"
+            class="hidden"
+            @change="onHandleAudio"
+        />
+        <Empty class="relative group border border-dashed gap-2">
+            <EmptyHeader v-if="!audio">
+                <EmptyMedia variant="icon"><EighthNote/></EmptyMedia>
+                <EmptyTitle>Аудиофайл</EmptyTitle>
+                <EmptyDescription>Выберите аудиофайл композиции</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent v-if="!audio" class="p-5">
+                <Button variant="secondary" @click="onAudioPicker">
+                    Выбрать
+                </Button>
+            </EmptyContent>
+            <div v-if="audio" class="space-y-2">
+                <p class="font-medium">{{ audio.name }}</p>
+                <p class="text-sm text-muted-foreground">{{ audio.type }}</p>
+            </div>
+            <Button v-if="audio" variant="ghost" size="icon" @click="onClearAudio"
+                    :class="cn(
+                    'absolute right-3 top-3 rounded-full hover:bg-foreground/25',
+                    'transition-opacity duration-150 opacity-0 group-hover:opacity-100'
+                )"
+            >
+                <XIcon/>
+            </Button>
+        </Empty>
+        <Empty class="relative group border border-dashed gap-2" :style="{
                     ...{ 'background-color': previewColor ? `color-mix(in srgb, ${previewColor} 25%, transparent)` : undefined }
                 }">
-                    <input
-                        ref="fileCoverInput"
-                        type="file"
-                        accept=".png,.jpg"
-                        class="hidden"
-                        @change="onHandleCover"
-                    />
-                    <EmptyHeader v-if="!cover">
-                        <EmptyMedia variant="icon"><CircleDotIcon/></EmptyMedia>
-                        <EmptyTitle>Обложка</EmptyTitle>
-                        <EmptyDescription>Выберите обложку для своей композиции</EmptyDescription>
-                    </EmptyHeader>
-                    <EmptyContent v-if="!cover" class="p-5">
-                        <Button variant="secondary" @click="onCoverPicker">
-                            Выбрать
-                        </Button>
-                    </EmptyContent>
-                    <img v-if="cover" :src="previewCover" alt="" class="w-70 rounded-lg aspect-square"/>
-                    <Button v-if="cover" variant="link" size="icon" class="absolute right-4 top-4" @click="onClearCover">
-                        <XIcon/>
+            <input
+                ref="fileCoverInput"
+                type="file"
+                accept=".png,.jpg"
+                class="hidden"
+                @change="onHandleCover"
+            />
+            <EmptyHeader v-if="!cover">
+                <EmptyMedia variant="icon"><CircleDotIcon/></EmptyMedia>
+                <EmptyTitle>Обложка</EmptyTitle>
+                <EmptyDescription>Выберите обложку для своей композиции</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent v-if="!cover" class="p-5">
+                <Button variant="secondary" @click="onCoverPicker">
+                    Выбрать
+                </Button>
+            </EmptyContent>
+            <img v-if="cover" :src="previewCover" alt="" class="w-70 rounded-lg aspect-square"/>
+            <Button v-if="cover" variant="ghost" size="icon" @click="onClearCover"
+                :class="cn(
+                    'absolute right-3 top-3 rounded-full hover:bg-foreground/25',
+                    'transition-opacity duration-150 opacity-0 group-hover:opacity-100'
+                )"
+            >
+                <XIcon/>
+            </Button>
+        </Empty>
+        <Field>
+            <FieldLegend>Информация о композиции</FieldLegend>
+            <FieldLabel>Название</FieldLabel>
+            <Input
+                v-model="title"
+                v-bind="titleAttrs"
+                placeholder="Название"
+            />
+            <FieldLabel>Теги</FieldLabel>
+            <SelectMarker
+                v-model="selectedTags"
+                :data="tags"
+                placeholder="Выберите теги..."
+                @create="onOpenCreate('tag')"
+            />
+            <FieldLabel>Жанры</FieldLabel>
+            <SelectMarker
+                v-model="selectedGenres"
+                :data="genres"
+                placeholder="Выберите жанры..."
+                @create="onOpenCreate('genre')"
+            />
+            <Button variant="secondary" class="w-full" @click="onClearSubmit">
+                Сбросить
+            </Button>
+            <Button class="bg-blue-600 hover:bg-blue-700 text-accent-foreground" @click="open = false">
+                Загрузить
+            </Button>
+        </Field>
+    </form>
+    <Dialog v-model:open="createDialogOpen">
+        <DialogContent>
+            <form @submit.prevent="onCreateMark">
+                <DialogHeader>
+                    <DialogTitle>
+                        Новый {{ createType === 'tag' ? 'тег' : 'жанр' }}
+                    </DialogTitle>
+                    <DialogDescription>
+                        Укажите название {{ createType === 'tag' ? 'тега' : 'жанра' }}
+                    </DialogDescription>
+                </DialogHeader>
+                <div class="py-5">
+                    <Input v-model="createName"/>
+                </div>
+                <DialogFooter>
+                    <Button variant="ghost" @click="createDialogOpen = false">
+                        Отмена
                     </Button>
-                </Empty>
-                <Field>
-                    <FieldLegend>Информация о композиции</FieldLegend>
-                    <FieldLabel>Название</FieldLabel>
-                    <Input
-                        v-model="title"
-                        v-bind="titleAttrs"
-                        placeholder="Название"
-                    />
-                    <FieldLabel>Теги</FieldLabel>
-                    <SelectMarker
-                        v-model="selectedTags"
-                        :data="tags"
-                        placeholder="Выберите теги..."
-                        @create="onOpenCreate('tag')"
-                    />
-                    <FieldLabel>Жанры</FieldLabel>
-                    <SelectMarker
-                        v-model="selectedGenres"
-                        :data="genres"
-                        placeholder="Выберите жанры..."
-                        @create="onOpenCreate('genre')"
-                    />
-                    <Button variant="secondary" class="w-full" @click="onClearSubmit">
-                        Сбросить
+                    <Button type="submit" :disabled="!createName.trim()">
+                        Создать
                     </Button>
-                    <Button class="bg-blue-600 hover:bg-blue-700 text-accent-foreground">
-                        Загрузить
-                    </Button>
-                </Field>
+                </DialogFooter>
             </form>
-        </div>
-        <Dialog v-model:open="createDialogOpen">
-            <DialogContent>
-                <form @submit.prevent="onCreateMark">
-                    <DialogHeader>
-                        <DialogTitle>
-                            Новый {{ createType === 'tag' ? 'тег' : 'жанр' }}
-                        </DialogTitle>
-                        <DialogDescription>
-                            Укажите название {{ createType === 'tag' ? 'тега' : 'жанра' }}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div class="py-5">
-                        <Input v-model="createName"/>
-                    </div>
-                    <DialogFooter>
-                        <Button variant="ghost" @click="createDialogOpen = false">
-                            Отмена
-                        </Button>
-                        <Button type="submit" :disabled="!createName.trim()">
-                            Создать
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
-    </PageView>
+        </DialogContent>
+    </Dialog>
 </template>

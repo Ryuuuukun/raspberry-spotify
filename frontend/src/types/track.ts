@@ -10,7 +10,8 @@ export interface Track {
     isPublic:   boolean;
 
     audioUrl:   string;
-    coverArt:   string;
+    coverKey:   string;
+    coverUrl:   string;
 
     durationMs: number;
 
@@ -25,7 +26,7 @@ export interface TrackCreate {
     title:      string;
 
     fileKey:    string;
-    coverArt?:  string;
+    coverKey?:  string;
 
     durationMs: number;
 
@@ -34,14 +35,14 @@ export interface TrackCreate {
 }
 
 export interface TrackUpdate {
-    title: string;
+    title?: string;
 
-    audioUrl: string;
-    coverArt: string;
-    isPublic: boolean;
+    audioUrl?: string;
+    coverKey?: string;
+    isPublic?: boolean;
 
-    durationMs: number;
+    durationMs?: number;
 
-    tagIds: string[];
-    genreIds: string[];
+    tagIds?: string[];
+    genreIds?: string[];
 }

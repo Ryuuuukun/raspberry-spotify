@@ -12,6 +12,7 @@ import com.rasberryspotify.core.exception.NotFoundException;
 import com.rasberryspotify.core.map.PlaylistMapper;
 import com.rasberryspotify.core.repositories.*;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PlaylistService {
@@ -36,7 +38,7 @@ public class PlaylistService {
 
     private final LibraryService libraryService;
 
-    private final PlaylistMapper playlistMapper;
+   private final PlaylistMapper playlistMapper;
 
     private final CoverStorageService coverStorageService;
 
@@ -48,7 +50,8 @@ public class PlaylistService {
         var playlist = Playlist.builder()
                 .title(request.getTitle())
                 .coverKey(request.getCoverKey())
-                .coverUrl(coverStorageService.getPublicURL(request.getCoverKey()).toString())
+                .coverUrl(request.getCoverKey() != null ?
+                        coverStorageService.getPublicURL(request.getCoverKey()).toString() : null)
                 .description(request.getDescription())
                 .visibility(request.getVisibility() != null ? request.getVisibility() : "public")
                 .owner(owner)
@@ -59,7 +62,7 @@ public class PlaylistService {
                 .build();
 
         var saved = playlistRepository.save(playlist);
-        libraryService.addPlaylist(owner.getKeycloakId(), saved.getId());
+        libraryService.addPlaylist(owner.getId(), saved.getId());
 
         return playlistMapper.toResponse(saved);
     }

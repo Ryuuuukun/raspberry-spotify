@@ -27,8 +27,11 @@ public class Track {
     @Column(nullable = false)
     private String title;
 
-    @Column(name = "cover_art", length = 512)
-    private String coverArt;
+    @Column(name = "cover_key", length = 512)
+    private String coverKey;
+
+    @Column(name = "cover_url", length = 512)
+    private String coverUrl;
 
     @Column(name = "audio_url", length = 512, nullable = false)
     private String audioUrl;

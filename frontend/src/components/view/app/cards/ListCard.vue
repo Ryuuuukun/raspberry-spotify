@@ -31,7 +31,7 @@ const author = computed<User | undefined>(() =>
 const title  = computed(() =>
     props.type === 'track' ? props.track?.title : props.playlist?.title);
 const cover = computed(() =>
-    props.type === 'track' ? props.track?.coverArt : props.playlist?.coverUrl);
+    props.type === 'track' ? props.track?.coverUrl : props.playlist?.coverUrl);
 
 const current = computed(() =>
     props.showPlaying && (props.type === 'track' ?

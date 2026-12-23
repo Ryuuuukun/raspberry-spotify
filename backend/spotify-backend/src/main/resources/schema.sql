@@ -16,7 +16,8 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS tracks  (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     title         VARCHAR(255) NOT NULL,
-    cover_art     VARCHAR(512),
+    cover_key     VARCHAR(512),
+    cover_url     VARCHAR(512),
     audio_url     VARCHAR(512) NOT NULL,
     lyrics        TEXT,
     duration_ms   INT NOT NULL,

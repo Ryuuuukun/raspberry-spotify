@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    TrashIcon,
     CircleDotIcon,
     PlayIcon,
     ShareIcon,
@@ -128,6 +129,15 @@ async function onChangeAdded() {
             await client.post(`/api/library/playlist/${playlist.value.id}`);
             added.value = true;
         }
+    }
+}
+
+async function onDeleteFrom(track: Track) {
+    if (playlist.value && my.value) {
+        await playlistService.removeTracks(playlist.value.id, {
+            tracks: [track.id]
+        });
+        await onUpdatePage();
     }
 }
 
@@ -428,7 +438,7 @@ async function onExtractColors(url: string) {
                             )"/>
                         </TableCell>
                         <TableCell class="flex gap-2">
-                            <Cover :src="track.coverArt" class="size-10 rounded-sm"/>
+                            <Cover :src="track.coverUrl" class="size-10 rounded-sm"/>
                             <div>
                                 <p class="text-md font-medium"
                                    :class="{ 'text-primary': (current && player.current?.id === track.id) }">
@@ -481,7 +491,8 @@ async function onExtractColors(url: string) {
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent side="left" class="border-none">
-                                    <DropdownMenuItem variant="destructive">Удалить из этого плейлиста
+                                    <DropdownMenuItem v-if="playlist && my" variant="destructive" @click="onDeleteFrom(track)">
+                                        <TrashIcon/> Удалить из этого плейлиста
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>

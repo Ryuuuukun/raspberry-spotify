@@ -20,5 +20,7 @@ public interface TrackMapper {
 
     @Mapping(target = "genres", ignore = true)
     @Mapping(target = "tags", ignore = true)
+    @Mapping(target = "coverKey", ignore = true)
+    @Mapping(target = "coverUrl", ignore = true)
     void updateTrackFromRequest(TrackUpdateRequest request, @MappingTarget Track track);
 }

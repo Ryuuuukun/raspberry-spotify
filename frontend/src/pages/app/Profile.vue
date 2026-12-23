@@ -170,7 +170,7 @@ async function onChangeSubscribe() {
                 </TooltipContent>
             </Tooltip>
             <Dialog v-model:open="editing">
-                <DialogContent class="rounded-3xl w-full max-w-xl sm:max-w-2xl border-none">
+                <DialogContent class="rounded-3xl w-full max-w-xl sm:max-w-2xl">
                     <DialogHeader>
                         <DialogTitle>Изменение сведений</DialogTitle>
                     </DialogHeader>

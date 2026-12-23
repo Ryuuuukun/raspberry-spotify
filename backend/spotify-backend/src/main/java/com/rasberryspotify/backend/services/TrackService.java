@@ -17,7 +17,6 @@ import com.rasberryspotify.core.repositories.TagRepository;
 import com.rasberryspotify.core.repositories.TrackRepository;
 import com.rasberryspotify.core.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -46,13 +45,13 @@ public class TrackService {
                 : new HashSet<>(genreRepository.findAllById(request.getGenreIds()));
         var tags = request.getTagIds() == null ? Set.<Tag>of()
                 : new HashSet<>(tagRepository.findAllById(request.getTagIds()));
-        var cover = request.getCoverArt() != null ?
-                coverStorage.getPublicURL(request.getCoverArt()).toString() : null;
 
         var track = Track.builder()
                 .title(request.getTitle())
                 .audioUrl(request.getFileKey())
-                .coverArt(cover)
+                .coverKey(request.getCoverKey())
+                .coverUrl(request.getCoverKey() != null ?
+                        coverStorage.getPublicURL(request.getCoverKey()).toString() : null)
                 .durationMs(request.getDurationMs())
                 .releaseDate(request.getReleaseDate())
                 .isPublic(Boolean.TRUE.equals(request.getIsPublic()))
@@ -85,6 +84,12 @@ public class TrackService {
 
         trackMapper.updateTrackFromRequest(request, track);
 
+        if (request.getCoverKey() != null) {
+            coverStorage.delete(track.getCoverKey());
+            track.setCoverKey(request.getCoverKey());
+            track.setCoverUrl(coverStorage.getPublicURL(request.getCoverKey()).toString());
+        }
+
         return trackMapper.toResponse(trackRepository.save(track));
     }
 
@@ -98,7 +103,7 @@ public class TrackService {
                 throw new AccessDeniedException("Only the owner can delete this track");
             }
 
-            coverStorage.delete(track.getCoverArt());
+            coverStorage.delete(track.getCoverKey());
             trackStorage.delete("user-" + userId.toString().toLowerCase(), track.getAudioUrl());
 
             trackRepository.delete(track);

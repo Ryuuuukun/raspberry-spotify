@@ -37,14 +37,6 @@ const router = createRouter({
                     }
                 },
                 {
-                    path: 'upload',
-                    name: 'Upload',
-                    component: () => import('@/pages/app/Upload.vue'),
-                    meta: {
-                        requireAuth: true,
-                    }
-                },
-                {
                     path: 'play',
                     name: 'Play',
                     component: () => import('@/pages/app/Play.vue'),

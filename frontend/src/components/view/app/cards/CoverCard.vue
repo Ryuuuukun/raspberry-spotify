@@ -30,7 +30,7 @@ const props = withDefaults(
 );
 
 const cover = computed(() =>
-    props.type === 'track' ? props.track?.coverArt : props.playlist?.coverUrl);
+    props.type === 'track' ? props.track?.coverUrl : props.playlist?.coverUrl);
 const author = computed<User | undefined>(() =>
     props.type === 'track' ? props.track?.author : props.playlist?.owner);
 const title  = computed(() =>

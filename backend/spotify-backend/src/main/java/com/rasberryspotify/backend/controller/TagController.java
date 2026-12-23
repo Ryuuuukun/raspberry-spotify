@@ -1,9 +1,7 @@
 package com.rasberryspotify.backend.controller;
 
-import com.rasberryspotify.core.dto.genre.GenreResponse;
 import com.rasberryspotify.core.dto.tag.TagResponse;
 import com.rasberryspotify.core.entities.Tag;
-import com.rasberryspotify.core.repositories.GenreRepository;
 import com.rasberryspotify.core.repositories.TagRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;

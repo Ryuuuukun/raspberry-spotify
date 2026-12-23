@@ -1,33 +1,8 @@
 <script setup lang="ts">
-import { UserRoundIcon } from '@lucide/vue';
-import { ref, watchEffect } from 'vue';
-import { cn } from 'cn';
-import { client } from "@/api/axios.ts";
+import {UserRoundIcon} from '@lucide/vue';
+import {cn} from 'cn';
 
 const props = defineProps<{ src?: string }>();
-const activeSrc = ref<string>();
-
-const isUrl = (val: string) => /^(https?:\/\/|data:|blob:|\/|localhost:8333(\/|$))/.test(val);
-
-watchEffect(async () => {
-    const val = props.src?.trim();
-    if (!val) {
-        activeSrc.value = undefined;
-        return;
-    }
-
-    if (isUrl(val)) {
-        activeSrc.value = val;
-        return;
-    }
-
-    activeSrc.value = undefined;
-    try {
-        activeSrc.value = (await client.get('/api/stream/covers/link', { params: { key: val } })).data;
-    } catch {
-        activeSrc.value = undefined;
-    }
-});
 </script>
 
 <template>
@@ -42,7 +17,7 @@ watchEffect(async () => {
             mode="out-in"
         >
             <div
-                v-if="!activeSrc"
+                v-if="!src"
                 key="placeholder"
                 :class="cn('flex items-center justify-center bg-muted w-full h-full')"
             >
@@ -53,11 +28,10 @@ watchEffect(async () => {
 
             <img
                 v-else
-                :key="activeSrc"
+                :key="src"
                 class="w-full h-full object-cover"
-                :src="activeSrc"
+                :src="src"
                 alt=""
-                @error="activeSrc = undefined"
             />
         </Transition>
     </div>

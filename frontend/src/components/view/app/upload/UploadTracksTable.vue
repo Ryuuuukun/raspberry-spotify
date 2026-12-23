@@ -246,7 +246,7 @@ async function onCreateMark() {
                 <TableBody>
                     <TableRow v-for="track in tracks">
                         <TableCell class="w-px text-center">
-                            <Cover class="size-10 mx-auto" :src="track.coverArt"/>
+                            <Cover class="size-10 mx-auto" :src="track.coverKey"/>
                         </TableCell>
                         <TableCell>
                             <p>{{ track.title }}</p>

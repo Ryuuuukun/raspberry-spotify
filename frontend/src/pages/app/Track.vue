@@ -15,7 +15,7 @@ import {getPaletteSync} from "colorthief";
 const route = useRoute();
 watch(() => route.params.id, async value => {
     if (value) {
-        onLoad();
+        await onLoad();
     }
 });
 
@@ -31,7 +31,7 @@ onMounted(() => {
 async function onLoad() {
     track.value = await trackService.get(route.params.id as string);
     if (track.value) {
-        onExtractColors(track.value.coverArt);
+        onExtractColors(track.value.coverKey);
     }
 }
 
@@ -81,7 +81,7 @@ async function onExtractColors(url: string) {
         >
             <Rotate>
                 <Cover
-                    :src="track?.coverArt"
+                    :src="track?.coverUrl"
                     :class="cn(
                         'w-[20cqw] min-w-30 max-w-60 z-1',
                         'transition-scale duration-300 ease-in-out hover:scale-105 hover:shadow-2xl'

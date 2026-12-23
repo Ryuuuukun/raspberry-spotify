@@ -1,40 +1,9 @@
 <script setup lang="ts">
 import {CircleDotIcon} from '@lucide/vue';
 
-import {ref, watchEffect} from 'vue';
 import {cn} from 'cn';
 
-import {client} from "@/api/axios.ts";
-
 const props = defineProps<{ src?: string }>();
-const activeSrc = ref<string>();
-
-const isUrl = (val: string) => /^(https?:\/\/|data:|blob:|\/|localhost:8333(\/|$))/.test(val);
-
-watchEffect(async () => {
-    const val = props.src?.trim();
-
-    if (!val) {
-        activeSrc.value = undefined;
-        return;
-    }
-
-    if (isUrl(val)) {
-        activeSrc.value = val;
-        return;
-    }
-
-    activeSrc.value = undefined;
-    try {
-        activeSrc.value = (await client.get('/api/stream/covers/link', {
-            params: {
-                key: val
-            }
-        })).data;
-    } catch {
-        activeSrc.value = undefined;
-    }
-});
 </script>
 
 <template>
@@ -48,7 +17,7 @@ watchEffect(async () => {
         mode="out-in"
     >
         <div
-            v-if="!activeSrc"
+            v-if="!src"
             :class="cn('flex items-center justify-center bg-muted rounded-lg aspect-square')"
         >
             <slot name="icon">
@@ -58,9 +27,8 @@ watchEffect(async () => {
         <img
             v-else
             class="rounded-lg aspect-square object-cover overflow-hidden"
-            :src="activeSrc"
+            :src="src"
             alt=""
-            @error="activeSrc = undefined"
         />
     </Transition>
 </template>

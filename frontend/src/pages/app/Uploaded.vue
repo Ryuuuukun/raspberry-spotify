@@ -4,7 +4,6 @@ import {
     SearchIcon,
     EllipsisIcon,
     EyeOffIcon,
-    FileInputIcon,
     LinkIcon,
     PenIcon,
     CircleDotIcon,
@@ -44,6 +43,9 @@ import {Button} from "@/components/ui/button";
 import {Badge} from "@/components/ui/badge";
 
 import SelectMarker from "@/components/view/app/SelectMarker.vue";
+import UploadIcon from "@/components/icon/UploadIcon.vue";
+import TrackEdit from "@/components/view/app/dialog/TrackEdit.vue";
+import Rotate from "@/components/view/app/effect/Rotate.vue";
 import Cover from "@/components/view/app/Cover.vue";
 
 import type {Track, TrackUpdate} from "@/types/track.ts";
@@ -58,6 +60,7 @@ import {search} from "@/api/axios.ts";
 
 import {onMounted, ref, watch} from "vue";
 import {InputGroup, InputGroupAddon, InputGroupInput} from "@/components/ui/input-group";
+import {cn} from "cn";
 
 const trackService = useTrack();
 const genreService = useGenre();
@@ -159,15 +162,10 @@ async function onUpdate(track: Track) {
 }
 
 async function onUpdatePublic(track: Track) {
-    const request: TrackUpdate = {
-        ...track,
-        isPublic: !track.isPublic,
-        tagIds:   track.tags?.map(e => e.id),
-        genreIds: track.genres?.map(e => e.id)
-    };
-
     try {
-        await trackService.update(track.id, request);
+        await trackService.update(track.id, {
+            isPublic: !track.isPublic
+        });
         await onLoad();
     } catch (e) {
         console.error(e);
@@ -177,6 +175,7 @@ async function onUpdatePublic(track: Track) {
 async function onDelete(track: Track) {
     try {
         await trackService.remove(track.id);
+        await onLoad();
     } catch (e) {
         console.error(e);
     }
@@ -185,6 +184,11 @@ async function onDelete(track: Track) {
 const createDialogOpen = ref(false);
 const createType = ref<'tag' | 'genre'>('tag');
 const createName = ref('');
+
+const editingTrackOpen = ref(false);
+const editingTrack = ref<Track | null>(null);
+
+watch(() => editingTrackOpen.value, async () => await onLoad());
 
 function onOpenCreate(type: 'tag' | 'genre') {
     createType.value = type;
@@ -217,10 +221,25 @@ async function onCreateMark() {
         <template #header>
             <p class="text-xl font-bold">Добавленные файлы</p>
         </template>
-        <div class="p-5">
-            <p class="font-bold text-2xl">Добавленные файлы</p>
+        <div
+            class="@container relative flex items-end p-5 gap-5 w-full bg-[#1E1E54]/45 transition-colors"
+        >
+            <Rotate>
+                <UploadIcon class="size-[20cqw] min-w-30 min-h-30 max-w-60 max-h-60 rounded-lg z-1"/>
+            </Rotate>
+            <div class="space-y-5 z-1">
+                <div class="space-y-2 pb-10">
+                    <p class="lg:text-8xl md:text-6xl text-4xl font-black">Добавленные файлы</p>
+                </div>
+            </div>
+            <div
+                :class="cn(
+                    'absolute w-full h-80 left-0 top-full pointer-events-none transition-[--bg-color]',
+                    'bg-linear-to-b from-[#1E1E54]/15 to-[#1E1E54]/0'
+                )"
+            />
         </div>
-        <div class="space-y-3 p-10">
+        <div class="space-y-5 p-5">
             <div class="flex gap-2">
                 <InputGroup class="max-w-100 rounded-full">
                     <InputGroupAddon>
@@ -231,6 +250,38 @@ async function onCreateMark() {
                 <Button variant="secondary" size="icon" class="rounded-full" @click="query = ''">
                     <XIcon/>
                 </Button>
+                <div class="flex-1"/>
+                <div v-if="pageable.total" class="flex items-center justify-end gap-10">
+                    <p class="text-md text-muted-foreground">
+                        Страница {{ (pageable.page + 1) }} из {{ pageable.total }}
+                    </p>
+                    <div class="flex gap-2">
+                        <Button variant="secondary" size="icon" class="rounded-full"
+                            :disabled="pageable.page === 0"
+                            @click="pageable.page = 0"
+                        >
+                            <ChevronsLeftIcon/>
+                        </Button>
+                        <Button variant="secondary" size="icon" class="rounded-full"
+                            :disabled="pageable.page <= 0"
+                            @click="pageable.page -= 1"
+                        >
+                            <ChevronLeftIcon/>
+                        </Button>
+                        <Button variant="secondary" size="icon" class="rounded-full"
+                            :disabled="!(pageable.page < pageable.total - 1)"
+                            @click="pageable.page += 1"
+                        >
+                            <ChevronRightIcon/>
+                        </Button>
+                        <Button variant="secondary" size="icon" class="rounded-full"
+                            :disabled="!(pageable.page < pageable.total - 1)"
+                            @click="pageable.page = pageable.total - 1"
+                        >
+                            <ChevronsRightIcon/>
+                        </Button>
+                    </div>
+                </div>
             </div>
             <div class="rounded-md overflow-hidden border" :class="{ 'border-dashed': !pageable.total }">
                 <Table v-if="pageable.total">
@@ -285,7 +336,7 @@ async function onCreateMark() {
                     <TableBody>
                         <TableRow v-for="track in tracks">
                             <TableCell class="w-px text-center">
-                                <Cover class="min-w-10" :src="track.coverArt"/>
+                                <Cover class="min-w-10" :src="track.coverUrl"/>
                             </TableCell>
                             <TableCell>
                                 <p>{{ track.title }}</p>
@@ -334,27 +385,16 @@ async function onCreateMark() {
                                             <EyeOffIcon v-else/>
                                             <p>{{ track.isPublic ? 'Скрыть' : 'Опубликовать' }}</p>
                                         </DropdownMenuItem>
-                                        <DropdownMenuItem>
-                                            <PenIcon/>
-                                            <p>Изменить</p>
+                                        <DropdownMenuItem @click="editingTrack = track; editingTrackOpen = true;">
+                                            <PenIcon/> Изменить
                                         </DropdownMenuItem>
                                         <DropdownMenuItem>
-                                            <FileInputIcon/>
-                                            <p>Заменить файл</p>
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem>
-                                            <CircleDotIcon/>
-                                            <p>Изменить обложку</p>
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem>
-                                            <LinkIcon/>
-                                            <p>Поделиться</p>
+                                            <LinkIcon/> Поделиться
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator/>
                                         <DropdownMenuGroup>
                                             <DropdownMenuItem variant="destructive" @click="onDelete(track)">
-                                                <TrashIcon/>
-                                                <p>Удалить</p>
+                                                <TrashIcon/> Удалить
                                             </DropdownMenuItem>
                                         </DropdownMenuGroup>
                                     </DropdownMenuContent>
@@ -373,6 +413,14 @@ async function onCreateMark() {
                     </Empty>
                 </div>
             </div>
+            <Dialog v-model:open="editingTrackOpen">
+                <DialogContent class="rounded-3xl w-full max-w-xl sm:max-w-2xl">
+                    <DialogHeader>
+                        <DialogTitle>Изменение сведений</DialogTitle>
+                    </DialogHeader>
+                    <TrackEdit v-if="editingTrack" v-model:open="editingTrackOpen" v-model:track="editingTrack"/>
+                </DialogContent>
+            </Dialog>
             <Dialog v-model:open="createDialogOpen">
                 <DialogContent>
                     <form @submit.prevent="onCreateMark">
@@ -398,37 +446,6 @@ async function onCreateMark() {
                     </form>
                 </DialogContent>
             </Dialog>
-            <div v-if="pageable.total" class="flex items-center justify-end gap-10">
-                <p class="text-md text-muted-foreground">
-                    Страница {{ (pageable.page + 1) }} из {{ pageable.total }}
-                </p>
-                <div class="flex gap-2">
-                    <Button variant="secondary" size="icon"
-                            :disabled="pageable.page === 0"
-                            @click="pageable.page = 0"
-                    >
-                        <ChevronsLeftIcon/>
-                    </Button>
-                    <Button variant="secondary" size="icon"
-                            :disabled="pageable.page <= 0"
-                            @click="pageable.page -= 1"
-                    >
-                        <ChevronLeftIcon/>
-                    </Button>
-                    <Button variant="secondary" size="icon"
-                            :disabled="!(pageable.page < pageable.total - 1)"
-                            @click="pageable.page += 1"
-                    >
-                        <ChevronRightIcon/>
-                    </Button>
-                    <Button variant="secondary" size="icon"
-                            :disabled="!(pageable.page < pageable.total - 1)"
-                            @click="pageable.page = pageable.total - 1"
-                    >
-                        <ChevronsRightIcon/>
-                    </Button>
-                </div>
-            </div>
         </div>
     </PageView>
 </template>

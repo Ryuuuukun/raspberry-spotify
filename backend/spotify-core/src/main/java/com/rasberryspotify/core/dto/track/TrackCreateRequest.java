@@ -25,7 +25,7 @@ public class TrackCreateRequest {
     private String fileKey;
 
     @Size(max = 512, message = "Cover URL must be at most 512 characters")
-    private String coverArt;
+    private String coverKey;
 
     @NotNull(message = "Duration is required")
     @Positive(message = "Duration must be positive")

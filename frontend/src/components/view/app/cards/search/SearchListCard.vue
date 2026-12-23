@@ -87,7 +87,7 @@ function onPlay() {
         <div class="group w-full rounded-2xl flex p-1 pr-3 gap-2 items-center cursor-pointer hover:bg-muted/50">
             <div class="group/cover cursor-pointer relative shrink-0" @click.prevent="onPlay">
                 <template v-if="item.type !== 'user'">
-                    <Cover :src="item.type === 'track' ? item.value.coverArt : item.value.coverUrl" :class="cn(
+                    <Cover :src="item.value.coverUrl" :class="cn(
                         'size-14 shadow-2xl',
                         'transition-filter duration-200 group-hover/cover:brightness-35',
                         (playing) && 'brightness-35'

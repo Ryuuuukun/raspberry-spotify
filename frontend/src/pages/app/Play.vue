@@ -109,7 +109,7 @@ onMounted(() => {
                             'transition-scale duration-300 ease-in-out hover:scale-105 hover:shadow-2xl',
                             (!player.current ? 'opacity-50 scale-95' : '')
                         )"
-                        :src="player.current?.coverArt"
+                        :src="player.current?.coverKey"
                     />
                 </div>
             </TransitionSmooth>

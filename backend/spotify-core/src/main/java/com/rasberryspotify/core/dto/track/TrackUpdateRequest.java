@@ -21,7 +21,7 @@ public class TrackUpdateRequest {
     private String audioUrl;
 
     @Size(max = 512, message = "Cover URL must be at most 512 characters")
-    private String coverArt;
+    private String coverKey;
 
     @Positive(message = "Duration must be positive")
     private Integer durationMs;

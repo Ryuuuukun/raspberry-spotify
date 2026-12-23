@@ -35,6 +35,7 @@ public class CurrentUserProvider {
         if (authentication != null && authentication.getPrincipal() instanceof Jwt jwt
                 && jwt.getSubject() != null && !jwt.getSubject().isBlank()) {
 
+
             return userRepository.findByKeycloakId(UUID.fromString(jwt.getSubject()))
                     .orElseThrow(() -> new NotFoundException("User was not found."));
         }

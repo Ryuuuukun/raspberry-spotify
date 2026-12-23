@@ -19,7 +19,10 @@ public class TrackResponse {
     private UUID id;
     private String title;
     private String audioUrl;
-    private String coverArt;
+
+    private String coverKey;
+    private String coverUrl;
+
     private Integer durationMs;
     private LocalDate releaseDate;
     private Boolean isPublic;
